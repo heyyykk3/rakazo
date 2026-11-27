@@ -109,22 +109,37 @@ export async function applyTool(
   observer?: AgentToolExecutionObserver,
 ) {
   ctx.state.toolStarted = true;
-  if (name !== "message_user" && ctx.state.reply) ctx.state.reply.nonMessagingToolStarted = true;
-  // Refused there: a routine with its owner's computer is never offered update_bot.
-  if (ctx.source.ownerComputerRoutine) return dispatchTool(ctx, name, args, executionId, observer);
-  // A bot naming itself in bot_id means its own settings. Dropping it here sends the call down
-  // the own path everywhere: preparation, the stored approval, the handler and its taint check.
-  if (
-    name === "update_bot" &&
-    typeof args.bot_id === "string" &&
-    args.bot_id.trim() === ctx.bot.id
-  ) {
-    const { bot_id: _self, ...own } = args;
-    args = own;
+  const run = async () => {
+    try {
+      // Refused there: a routine with its owner's computer is never offered update_bot.
+      if (ctx.source.ownerComputerRoutine)
+        return await dispatchTool(ctx, name, args, executionId, observer);
+      // A bot naming itself in bot_id means its own settings. Dropping it here sends the call down
+      // the own path everywhere: preparation, the stored approval, the handler and its taint check.
+      if (
+        name === "update_bot" &&
+        typeof args.bot_id === "string" &&
+        args.bot_id.trim() === ctx.bot.id
+      ) {
+        const { bot_id: _self, ...own } = args;
+        args = own;
+      }
+      if (name === "update_bot" && ownFieldsBesideInstructions(args).length)
+        return await applyOwnUpdateWithInstructions(ctx, args, executionId, observer);
+      return await dispatchTool(ctx, name, args, executionId, observer);
+    } finally {
+      if (name !== "message_user" && ctx.state.reply) {
+        ctx.state.reply.nonMessagingToolStarted = true;
+      }
+    }
+  };
+  if (ctx.computer?.withToolYield) {
+    return ctx.computer.withToolYield(
+      () => !ctx.state.reply?.computerTaskStarted && !ctx.computer.heldForTakeover,
+      run,
+    );
   }
-  if (name === "update_bot" && ownFieldsBesideInstructions(args).length)
-    return applyOwnUpdateWithInstructions(ctx, args, executionId, observer);
-  return dispatchTool(ctx, name, args, executionId, observer);
+  return run();
 }
 
 /** The other fields an own update_bot call changes along with its instructions, if it does. */

@@ -136,8 +136,8 @@ describe("startOpeningAcknowledgement", () => {
     expect(req.model).toMatchObject({
       provider: "openai-compatible",
       id: "fast-ack-model",
-      thinkingLevel: "off",
-      maxTokens: 64,
+      thinkingLevel: "low",
+      maxTokens: 512,
     });
     expect(publishInterimMessage).toHaveBeenCalledExactlyOnceWith(
       f.ctx,

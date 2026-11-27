@@ -95,6 +95,8 @@ async function runTurn(
     directChat?: boolean;
     /** The peer message answers a request this bot sent, so the user reads the reply. */
     repliesToRequest?: boolean;
+    /** Enables fast opening acknowledgement and immediate pre-tool narration. */
+    openingAcknowledgement?: boolean;
   } = {},
 ) {
   vi.mocked(loadBotMessageContext).mockResolvedValue({
@@ -347,6 +349,7 @@ async function runTurn(
   vision.seesImages = options.graphical ?? false;
   const executor = createRunExecutor({
     deploymentModelKey: "fixture-model-key",
+    openingAcknowledgement: options.openingAcknowledgement,
     prisma,
     runtime: {
       describe: () => ({ capabilities: { scripted: false } }),
@@ -826,6 +829,12 @@ describe("notes that can't be posted as messages", () => {
       runtime: async function* (request) {
         if (afterTool) {
           yield { type: "tool", name: "read_file", args: {}, executionId: "call-pre" };
+          await request.onToolCompleted?.({
+            name: "read_file",
+            executionId: "call-pre",
+            durationMs: 5,
+            result: { ok: true },
+          });
         }
         for (const [index, message] of updates.entries()) {
           const executionId = `call-${index}`;
@@ -850,6 +859,72 @@ describe("notes that can't be posted as messages", () => {
       statuses: ["Still checking."],
       reply: "Done.",
     });
+  });
+
+  it("posts message_user immediately when emitted in parallel with the first tool call", async () => {
+    const { messages, finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
+      runtime: async function* (request) {
+        // Model emits shell first, then message_user in the same initial tool batch.
+        yield { type: "tool", name: "shell", args: { command: "ls" }, executionId: "call-shell" };
+        yield {
+          type: "tool",
+          name: "message_user",
+          args: { message: "Checking the files now." },
+          executionId: "call-msg",
+        };
+        await request.executeTool!(
+          "message_user",
+          { message: "Checking the files now." },
+          "call-msg",
+        );
+        await request.onToolCompleted?.({
+          name: "shell",
+          executionId: "call-shell",
+          durationMs: 10,
+          result: { ok: true },
+        });
+        // A second update after the first tool completed respects the fresh-turn gate.
+        yield {
+          type: "tool",
+          name: "message_user",
+          args: { message: "Still checking." },
+          executionId: "call-msg-2",
+        };
+        await request.executeTool!("message_user", { message: "Still checking." }, "call-msg-2");
+        yield { type: "text", text: "All done." };
+        yield { type: "done", text: "" };
+      },
+    });
+    expect(sentTexts(messages)).toEqual(["Checking the files now."]);
+    expect(finalText(finalizeRun)).toBe("All done.");
+  });
+
+  it("posts pre-tool narration before the first tool immediately when openingAcknowledgement is enabled", async () => {
+    const { messages, finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
+      openingAcknowledgement: true,
+      runtime: async function* (request) {
+        yield { type: "text", text: "Checking Toronto's weather now." };
+        yield { type: "tool", name: "shell", args: { command: "ls" }, executionId: "call-1" };
+        await request.onToolCompleted?.({
+          name: "shell",
+          executionId: "call-1",
+          durationMs: 10,
+          result: { ok: true },
+        });
+        yield { type: "text", text: "Still checking the forecast." };
+        yield { type: "tool", name: "read_file", args: {}, executionId: "call-2" };
+        await request.onToolCompleted?.({
+          name: "read_file",
+          executionId: "call-2",
+          durationMs: 5,
+          result: { ok: true },
+        });
+        yield { type: "text", text: "It is 8C and clear in Toronto." };
+        yield { type: "done", text: "It is 8C and clear in Toronto." };
+      },
+    });
+    expect(sentTexts(messages)).toEqual(["Checking Toronto's weather now."]);
+    expect(finalText(finalizeRun)).toBe("It is 8C and clear in Toronto.");
   });
 
   it("asks the model for the final result instead of ending on done after tool steps with only an opening ack", async () => {
@@ -951,6 +1026,12 @@ describe("notes that can't be posted as messages", () => {
     const { finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
       runtime: async function* (request) {
         yield { type: "tool", name: "read_file", args: {}, executionId: "call-0" };
+        await request.onToolCompleted?.({
+          name: "read_file",
+          executionId: "call-0",
+          durationMs: 5,
+          result: { ok: true },
+        });
         yield { type: "text", text: "Looking it up." };
         yield { type: "tool", name: "message_user", args: {}, executionId: "call-1" };
         await request.executeTool!("message_user", { message: "The total is 4." }, "call-1");
@@ -1466,6 +1547,12 @@ describe("a message from the person while the bot works", () => {
         await runTurn("", false, undefined, [], "fyi", {
           runtime: async function* (request) {
             yield { type: "tool", name: "read_file", args: {}, executionId: "call-0" };
+            await request.onToolCompleted?.({
+              name: "read_file",
+              executionId: "call-0",
+              durationMs: 5,
+              result: { ok: true },
+            });
             if (steered) yield { type: "steered", fromRunUser: true };
             yield {
               type: "tool",

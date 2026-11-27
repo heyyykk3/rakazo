@@ -378,6 +378,7 @@ function modelTurnRequest(
       state.reply.transcript = transcript;
     },
     onToolCompleted: (completion) => {
+      if (completion.name !== "message_user") state.reply.nonMessagingToolStarted = true;
       if (effects.restoredPending?.executionId === completion.executionId)
         effects.restoredPending = undefined;
       if (!completion.paused) effects.pendingTurnCheckpoints.delete(completion.executionId);

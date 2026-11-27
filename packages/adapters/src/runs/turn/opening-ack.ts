@@ -10,8 +10,8 @@ import type { RunExecutorServices, RunHold } from "../lifecycle/run-attempt.js";
 import { publishInterimMessage } from "../lifecycle/run-progress.js";
 import { OPENING_ACK_INSTRUCTIONS, parseOpeningAckReply } from "./opening-ack.prompt.js";
 
-const OPENING_ACK_TIMEOUT_MS = 5_000;
-const OPENING_ACK_MAX_TOKENS = 64;
+const OPENING_ACK_TIMEOUT_MS = 10_000;
+const OPENING_ACK_MAX_TOKENS = 512;
 const OPENING_ACK_HISTORY_LIMIT = 4;
 const OPENING_ACK_HISTORY_ITEM_CHARS = 240;
 const OPENING_ACK_PROMPT_CHARS = 600;
@@ -47,15 +47,15 @@ async function resolveFastAckModel(
         primary.modelId,
         (values) => secrets.push(...values),
         true,
-        "off",
+        "low",
         modelRoleConnectionId(primary),
       );
-      return { ...resolved, thinkingLevel: "off", maxTokens: OPENING_ACK_MAX_TOKENS };
+      return { ...resolved, thinkingLevel: "low", maxTokens: OPENING_ACK_MAX_TOKENS };
     }
   } catch {
-    // Fall back to the bot's own model with thinking disabled.
+    // Fall back to the bot's own model with low thinking.
   }
-  return { ...baseModel, thinkingLevel: "off", maxTokens: OPENING_ACK_MAX_TOKENS };
+  return { ...baseModel, thinkingLevel: "low", maxTokens: OPENING_ACK_MAX_TOKENS };
 }
 
 function compactAckHistory(history: AgentRunRequest["history"]): AgentRunRequest["history"] {

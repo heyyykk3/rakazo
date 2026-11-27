@@ -254,12 +254,18 @@ const REASONING_EFFORT_CHOICES =
 
 /** Responses-style errors name the parameter in a `param` field after the message instead. */
 const REASONING_EFFORT_PARAM = /"param"\s*:\s*"reasoning[._]effort"/;
+const OTHER_PARAM = /"param"\s*:\s*"(?!reasoning[._]effort"|")[^"]+"/;
+const UNSUPPORTED_EFFORT_VALUE =
+  /\bunsupported value\s*:\s*['"]?(?:none|minimal|low|medium|high|xhigh|max)['"]?\s+is not supported\b/i;
 const EFFORT_CHOICES = /\b(?:one of|supported values)\b\s*(?:are|:)?\s*([^.}"]*)/i;
 
 function reasoningEffortChoices(message: string): string | undefined {
   return (
     message.match(REASONING_EFFORT_CHOICES)?.[1] ||
-    (REASONING_EFFORT_PARAM.test(message) ? message.match(EFFORT_CHOICES)?.[1] : undefined)
+    (REASONING_EFFORT_PARAM.test(message) ||
+    (!OTHER_PARAM.test(message) && UNSUPPORTED_EFFORT_VALUE.test(message))
+      ? message.match(EFFORT_CHOICES)?.[1]
+      : undefined)
   );
 }
 

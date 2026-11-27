@@ -265,6 +265,21 @@ describe("reasoning efforts an endpoint refuses", () => {
     });
   });
 
+  it("reads OpenAI unsupported-effort messages even when the gateway strips the param field", () => {
+    const levels = acceptedReasoningEfforts(
+      model({ off: "none", xhigh: "xhigh", max: "max" }),
+      "400 Unsupported value: 'none' is not supported with the 'global.openai.gpt-6.2-astra' model. Supported values are: 'low', 'medium', 'high', 'xhigh', and 'max'.",
+    );
+    expect(levels).toEqual({
+      minimal: null,
+      low: "low",
+      medium: "medium",
+      high: "high",
+      xhigh: "xhigh",
+      max: "max",
+    });
+  });
+
   it("sends no effort for off when a gateway refuses an effort without listing any", () => {
     const levels = acceptedReasoningEfforts(
       model({ off: "none", xhigh: "xhigh", max: "max" }),

@@ -104,6 +104,7 @@ export async function createRunContext(
     modelSeesImages,
     runComputer,
     storedComputer,
+    withToolYield,
     workspaceCheckpoint,
   } = parts.computer;
   const {
@@ -215,6 +216,7 @@ export async function createRunContext(
       },
       lazy: runComputer,
       get: getRunComputer,
+      withToolYield,
       copyEarlierFiles: earlierFiles.add,
       checkpoint: workspaceCheckpoint,
       hostEnvironment,

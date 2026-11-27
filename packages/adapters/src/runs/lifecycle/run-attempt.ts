@@ -331,13 +331,15 @@ export function holdRun(baseDeps: ExecutorDeps, claim: RunClaim): RunHold {
 
   const heartbeat = setInterval(() => {
     if (lease.completed) return;
+    const renewingComputerLease = hold.computerLease;
     void Promise.all([
       renewRunLease(deps, runId, workerId, fence),
-      renewComputerExecutionLease(deps.prisma, hold.computerLease),
+      renewComputerExecutionLease(deps.prisma, renewingComputerLease),
     ])
       .then(([runRenewed, computerRenewed]) => {
         if (lease.completed) return;
-        if (runRenewed && computerRenewed) {
+        const computerOk = computerRenewed || hold.computerLease !== renewingComputerLease;
+        if (runRenewed && computerOk) {
           lease.renewedAt = Date.now();
           return;
         }

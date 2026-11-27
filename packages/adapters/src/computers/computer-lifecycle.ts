@@ -20,8 +20,10 @@ import { COMPUTER_RECOVERY_REQUIRED_ERROR } from "@rakazo/contracts";
 import {
   ACTIVE_RUN_STATUSES,
   abortableDelay,
+  BACKGROUND_HELPER_TRIGGER,
   ClientError,
   computerUsingRuns,
+  HELPER_RESULT_TRIGGER,
   isRetryableError,
   PERSON_RUN_TRIGGERS,
   pollUntil,
@@ -988,17 +990,26 @@ export async function acquireDedicatedScreenLeaseFence(
   );
 }
 
+const FOREGROUND_COMPUTER_TRIGGERS = [...PERSON_RUN_TRIGGERS, HELPER_RESULT_TRIGGER] as const;
+const FOREGROUND_COMPUTER_TRIGGER_SET = new Set<string>(FOREGROUND_COMPUTER_TRIGGERS);
+
+/** Foreground conversation runs that hold the chat thread and take priority over background helpers. */
+export function isForegroundComputerTrigger(trigger: string | null | undefined): boolean {
+  return FOREGROUND_COMPUTER_TRIGGER_SET.has(trigger ?? "");
+}
+
 async function lockOwnedRun(
   tx: Prisma.TransactionClient,
   input: { computerId: string; runId: string; botId: string; workerId: string; runFence: number },
 ): Promise<void> {
   const now = new Date();
-  const people = [...PERSON_RUN_TRIGGERS];
-  // Background work leaves a free computer to a person's run waiting for it, but keeps one it
-  // holds. A marked person run that the lease row names already had its turn.
+  const foreground = [...FOREGROUND_COMPUTER_TRIGGERS];
+  // Background work leaves a free computer to a foreground chat run waiting for it, and yields
+  // between tool calls once one starts waiting. A marked run that the lease row names already had
+  // its turn.
   const currentRun = await tx.$queryRaw<Array<{ yieldsToPerson?: boolean }>>`
     SELECT (
-      trigger <> ALL(${people})
+      trigger <> ALL(${foreground})
       AND NOT EXISTS (
         SELECT 1 FROM computer_execution_leases
         WHERE "computerId" = ${input.computerId}
@@ -1010,7 +1021,7 @@ async function lockOwnedRun(
         WHERE waiting."botId" = ${input.botId}
           AND waiting.id <> ${input.runId}
           AND waiting.status = 'running'
-          AND waiting.trigger = ANY(${people})
+          AND waiting.trigger = ANY(${foreground})
           AND waiting."computerUseStartedAt" IS NOT NULL
           AND waiting."leaseExpiresAt" > ${now}
           AND NOT EXISTS (
@@ -1028,6 +1039,31 @@ async function lockOwnedRun(
       AND "leaseExpiresAt" > ${now}
     FOR UPDATE SKIP LOCKED`;
   if (currentRun.length !== 1 || currentRun[0]?.yieldsToPerson) throw new ComputerBusyError();
+}
+
+/** True when a foreground chat run for this bot is actively waiting for the computer lease. */
+export async function hasWaitingForegroundComputerRun(
+  prisma: PrismaClient,
+  input: { computerId: string; botId: string; runId: string },
+): Promise<boolean> {
+  const now = new Date();
+  const foreground = [...FOREGROUND_COMPUTER_TRIGGERS];
+  const rows = await prisma.$queryRaw<Array<{ waiting: boolean }>>`
+    SELECT EXISTS (
+      SELECT 1 FROM runs waiting
+      WHERE waiting."botId" = ${input.botId}
+        AND waiting.id <> ${input.runId}
+        AND waiting.status = 'running'
+        AND waiting.trigger = ANY(${foreground})
+        AND waiting."computerUseStartedAt" IS NOT NULL
+        AND waiting."leaseExpiresAt" > ${now}
+        AND NOT EXISTS (
+          SELECT 1 FROM computer_execution_leases
+          WHERE "computerId" = ${input.computerId}
+            AND "botId" = ${input.botId}
+            AND "runId" = waiting.id)
+    ) AS "waiting"`;
+  return rows[0]?.waiting === true;
 }
 
 export async function acquireComputerExecutionLease(
@@ -1146,12 +1182,12 @@ export async function waitForRunComputerLease(
     async () => {
       signal.throwIfAborted();
       try {
-        // A person's run marks its wait, which the bot's background runs yield to.
+        // A foreground chat run marks its wait, which the bot's background runs yield to.
         if (!marked) {
           await prisma.run.updateMany({
             where: {
               id: input.runId,
-              trigger: { in: [...PERSON_RUN_TRIGGERS] },
+              trigger: { in: [...FOREGROUND_COMPUTER_TRIGGERS] },
               status: "running",
               leaseOwner: input.workerId,
               leaseFence: input.runFence,
@@ -1175,7 +1211,7 @@ export async function waitForRunComputerLease(
       }
     },
     {
-      intervalMs: (attempt) => Math.min(250 * 2 ** Math.min(attempt - 1, 5), 5_000),
+      intervalMs: (attempt) => Math.min(250 * 2 ** Math.min(attempt - 1, 5), 2_000),
       timeoutMs: Number.POSITIVE_INFINITY,
       signal,
       waitingFor: "the bot's computer",
@@ -1238,6 +1274,26 @@ export async function releaseComputerExecutionLease(
     runId: lease.runId,
     fence: lease.fence,
   });
+}
+
+/** Releases a background run's computer lease between tool calls so a waiting chat run can proceed. */
+export async function yieldComputerExecutionLease(
+  prisma: PrismaClient,
+  lease: ComputerExecutionLease | null,
+  owner: { runId: string; trigger: string; workerId: string; runFence: number },
+): Promise<void> {
+  await releaseComputerExecutionLease(prisma, lease);
+  if (owner.trigger === BACKGROUND_HELPER_TRIGGER) {
+    await prisma.run.updateMany({
+      where: {
+        id: owner.runId,
+        status: "running",
+        leaseOwner: owner.workerId,
+        leaseFence: owner.runFence,
+      },
+      data: { computerUseStartedAt: null },
+    });
+  }
 }
 
 export type ComputerReplaceMode = "recover" | "reset" | "update";

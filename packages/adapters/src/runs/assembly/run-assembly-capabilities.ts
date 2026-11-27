@@ -19,11 +19,7 @@ import { loadGroupContext } from "../../bots/group-handoff.js";
 import { USER_CLOUD_AGENT_KEY_PREFIX } from "../../cloud-agents/cloud-agent-factory.js";
 import { diskNoteInstruction, recordComputerDisk } from "../../computers/computer-disk.js";
 import { scheduleComputerSleep } from "../../computers/computer-idle.js";
-import {
-  provisionComputer,
-  screenLeaseIdForRun,
-  waitForRunComputerLease,
-} from "../../computers/computer-lifecycle.js";
+import { provisionComputer } from "../../computers/computer-lifecycle.js";
 import { resolveComputerRunModel } from "../../computers/computer-model-settings.js";
 import { checkpointRunComputerWorkspace } from "../../computers/computer-workspace.js";
 import { sandboxKindCapabilities } from "../../computers/sandbox/sandbox-kind-capabilities.js";
@@ -83,7 +79,7 @@ import { refreshTakeoverContinuePlan } from "../turn/takeover-resume.js";
 import { historyReplaysOutsideContent, historyToolResults } from "../turn/tool-step-calls.js";
 import type { ThreadHistory, TurnContext } from "./run-assembly-history.js";
 import type { ConnectedRun, RunRecords, SavedTurn } from "./run-assembly-records.js";
-import { lazyRunComputer } from "./run-computer.js";
+import { createRunComputerLeaseController, lazyRunComputer } from "./run-computer.js";
 import {
   BOT_DIRECTORY_LIMIT,
   COMPUTER_USE_INSTRUCTION,
@@ -250,21 +246,26 @@ export async function prepareRunComputer(
   };
   // Files from earlier messages that history tools surfaced this run.
   const earlierFiles = createEarlierFileQueue();
+  const computerLeaseController = createRunComputerLeaseController({
+    prisma: deps.prisma,
+    computerId: storedComputer.id,
+    botId: bot.id,
+    runId,
+    trigger: run.trigger,
+    workerId: hold.workerId,
+    fence: hold.fence,
+    lease: hold.lease,
+    getLease: () => hold.computerLease,
+    setLease: (lease) => {
+      hold.computerLease = lease;
+    },
+    context,
+  });
+  const { withToolYield } = computerLeaseController;
   const runComputer = lazyRunComputer(
     async () => {
       if (!hold.computerLease) {
-        hold.computerLease = await waitForRunComputerLease(
-          deps.prisma,
-          {
-            computerId: storedComputer.id,
-            botId: bot.id,
-            runId,
-            workerId: hold.workerId,
-            runFence: hold.fence,
-          },
-          context.signal,
-        );
-        context.screenLeaseId = screenLeaseIdForRun(hold.computerLease, runId, hold.fence);
+        await computerLeaseController.ensureLease();
       }
       getLogger().info("computer.requested");
       const computer = await provisionComputer(deps, storedComputer.id, context, "bot");
@@ -311,6 +312,7 @@ export async function prepareRunComputer(
         "computer.id": storedComputer.id,
       },
       async () => {
+        await computerLeaseController.reacquireIfYielded();
         const computer = await runComputer.get();
         copyingTurnFiles = copyingTurnFiles
           .catch(() => undefined)
@@ -389,6 +391,7 @@ export async function prepareRunComputer(
     workspaceCheckpoint,
     pendingTurnFiles,
     getRunComputer,
+    withToolYield,
     currentTurnFiles,
     attachedFilesPrompt,
     graphical,

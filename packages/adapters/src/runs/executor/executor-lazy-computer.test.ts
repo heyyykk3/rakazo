@@ -17,11 +17,24 @@ import { createRunExecutor } from "./executor.js";
 const sink = createTestSink();
 
 const provisionComputer = vi.hoisted(() => vi.fn());
+const leaseMocks = vi.hoisted(() => ({
+  waitForRunComputerLease: vi.fn<
+    (...args: unknown[]) => Promise<ComputerLifecycleModule.ComputerExecutionLease | null>
+  >(async () => null),
+  hasWaitingForegroundComputerRun: vi.fn<(...args: unknown[]) => Promise<boolean>>(
+    async () => false,
+  ),
+  yieldComputerExecutionLease: vi.fn<(...args: unknown[]) => Promise<void>>(async () => undefined),
+}));
 
 vi.mock("../../computers/computer-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<typeof ComputerLifecycleModule>()),
   acquireComputerExecutionLease: async () => null,
-  waitForRunComputerLease: async () => null,
+  waitForRunComputerLease: (...args: unknown[]) => leaseMocks.waitForRunComputerLease(...args),
+  hasWaitingForegroundComputerRun: (...args: unknown[]) =>
+    leaseMocks.hasWaitingForegroundComputerRun(...args),
+  yieldComputerExecutionLease: (...args: unknown[]) =>
+    leaseMocks.yieldComputerExecutionLease(...args),
   acquireDedicatedScreenLeaseFence: async () => null,
   provisionComputer,
 }));
@@ -857,6 +870,44 @@ describe("run computer provisioning", () => {
     expect(finalizeRun).not.toHaveBeenCalled();
     expect(run.status).toBe("cancelled");
     expect(continueJobs(enqueue)).toEqual([]);
+  });
+
+  it("yields a background run's computer lease between tool calls when a chat run is waiting, then re-acquires it", async () => {
+    let fence = 1;
+    let waiting = false;
+    leaseMocks.waitForRunComputerLease.mockImplementation(async () => {
+      const current = fence;
+      fence += 2;
+      return { computerId: "computer-1", botId: "bot-1", runId: "run-1", fence: current };
+    });
+    leaseMocks.hasWaitingForegroundComputerRun.mockImplementation(async () => {
+      const shouldYield = waiting;
+      waiting = false;
+      return shouldYield;
+    });
+    leaseMocks.yieldComputerExecutionLease.mockClear();
+    // Trigger a foreground wait as soon as the first tool runs.
+    provisionComputer.mockImplementationOnce(async () => {
+      waiting = true;
+      return COMPUTER;
+    });
+    try {
+      await runRoutine([
+        { name: "list_files", args: { path: "." } },
+        { name: "list_files", args: { path: "." } },
+      ]);
+      expect(leaseMocks.yieldComputerExecutionLease).toHaveBeenCalledOnce();
+      expect(leaseMocks.yieldComputerExecutionLease).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ fence: 1 }),
+        expect.objectContaining({ runId: "run-1", trigger: "routine" }),
+      );
+      expect(leaseMocks.waitForRunComputerLease).toHaveBeenCalledTimes(2);
+    } finally {
+      leaseMocks.waitForRunComputerLease.mockReset().mockResolvedValue(null);
+      leaseMocks.hasWaitingForegroundComputerRun.mockReset().mockResolvedValue(false);
+      leaseMocks.yieldComputerExecutionLease.mockReset().mockResolvedValue(undefined);
+    }
   });
 });
 
