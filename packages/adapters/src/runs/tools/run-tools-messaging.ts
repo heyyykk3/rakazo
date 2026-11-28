@@ -5,7 +5,12 @@ import type {
   WeatherForecastDay,
   WeatherIcon,
 } from "@rakazo/contracts";
-import { ATTACHMENT_MAX_COUNT, MessageReactionSchema, WeatherIconSchema } from "@rakazo/contracts";
+import {
+  ATTACHMENT_MAX_COUNT,
+  MessageReactionSchema,
+  UiSpecSchema,
+  WeatherIconSchema,
+} from "@rakazo/contracts";
 import {
   BOT_MESSAGE_MAX_LENGTH,
   BOT_MESSAGE_TOO_LONG,
@@ -657,6 +662,80 @@ export const messagingTools: ToolHandlers = {
       `inline-html:${call.effectKey}`,
     );
     return call.finish({ ok: true, title });
+  },
+  async render_ui(ctx, call) {
+    const { deps, run } = ctx;
+    const safeCardUrl = (raw: string): string | undefined => {
+      const trimmed = raw.trim();
+      if (!trimmed) return undefined;
+      try {
+        const parsed = new URL(trimmed);
+        return parsed.protocol === "http:" || parsed.protocol === "https:"
+          ? parsed.toString()
+          : undefined;
+      } catch {
+        return undefined;
+      }
+    };
+    const parsed = UiSpecSchema.safeParse(call.args.spec);
+    if (!parsed.success) {
+      return call.finish({
+        error: `Invalid UI spec: ${parsed.error.issues[0]?.message ?? "check root and elements"}`,
+      });
+    }
+    const sanitizeRecord = (record: Record<string, unknown>): Record<string, unknown> => {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(record)) {
+        const cleaned = sanitizeValue(v, k);
+        if (cleaned !== undefined) out[k] = cleaned;
+      }
+      return out;
+    };
+    const sanitizeValue = (value: unknown, key?: string): unknown => {
+      if (typeof value === "string") {
+        const redacted = redactSecrets(value, ctx.secrets);
+        if (key === "url" || key === "imageUrl" || key === "src") {
+          const safe = safeCardUrl(redacted);
+          return safe ?? undefined;
+        }
+        return redacted;
+      }
+      if (Array.isArray(value)) return value.map((item) => sanitizeValue(item));
+      if (value && typeof value === "object") {
+        return sanitizeRecord(value as Record<string, unknown>);
+      }
+      return value;
+    };
+    const rawTitle =
+      typeof call.args.title === "string"
+        ? redactSecrets(call.args.title.trim(), ctx.secrets).slice(0, 120)
+        : undefined;
+    const elements = Object.fromEntries(
+      Object.entries(parsed.data.elements).map(([id, el]) => [
+        id,
+        {
+          ...el,
+          props: sanitizeRecord(el.props),
+        },
+      ]),
+    );
+    const initialState = parsed.data.state;
+    const spec = {
+      root: parsed.data.root,
+      elements,
+      ...(initialState ? { state: sanitizeRecord(initialState) } : {}),
+    };
+    await publishMessage(
+      deps,
+      run,
+      "bot",
+      [{ kind: "ui", ...(rawTitle ? { title: rawTitle } : {}), spec }],
+      true,
+      `ui:${call.effectKey}`,
+    );
+    ctx.state.reply.publishedMidTurnUserMessage = true;
+    ctx.state.reply.openingAckOnly = false;
+    return call.finish({ ok: true, elements: Object.keys(elements).length });
   },
   async message_bot(ctx, call) {
     const { deps, run, bot } = ctx;

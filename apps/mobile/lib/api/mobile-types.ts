@@ -10,6 +10,7 @@ import type {
   SpaceNavigation,
   ThreadSnapshot,
 } from "@rakazo/contracts";
+import { summarizeUiSpec } from "@rakazo/contracts";
 import type { LiveThreadMessage, LiveThreadRun, ThreadHistory } from "@rakazo/core";
 import { channelMessageLine, prependThreadHistoryPage } from "@rakazo/core";
 
@@ -169,6 +170,7 @@ export function blockText(message: MobileMessage) {
       if (block.kind === "places")
         return block.title || block.items.map((item) => item.name).join(", ");
       if (block.kind === "inline_html") return block.title;
+      if (block.kind === "ui") return summarizeUiSpec(block.spec, block.title);
       if (block.kind === "image") return `[image: ${block.name ?? "attachment"}]`;
       if (block.kind === "file") {
         return `[file: ${block.name ?? "attachment"}${block.size ? ` (${block.size} bytes)` : ""}]`;

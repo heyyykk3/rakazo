@@ -86,6 +86,22 @@ describe("OpenAI-compatible standard thinking transport", () => {
     expect(clampThinkingLevel(openAiCompatibleModel(modelId, baseUrl), level)).toBe("off");
   });
 
+  it("resolves catalog pricing for cloud gateway model ids while keeping private endpoints free", () => {
+    const gateway = openAiCompatibleModel(
+      "bedrock/global.anthropic.claude-opus-5-5",
+      "https://gateway.example.com/v1",
+      true,
+    );
+    expect(gateway.cost.input).toBeGreaterThan(0);
+    expect(gateway.cost.output).toBeGreaterThan(0);
+    const local = openAiCompatibleModel(
+      "bedrock/global.anthropic.claude-opus-5-5",
+      "http://127.0.0.1:11434/v1",
+      true,
+    );
+    expect(local.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+  });
+
   async function capture(
     reasoning?: "minimal" | "low" | "medium" | "high" | "xhigh" | "max",
     supportsThinking = true,

@@ -57,7 +57,9 @@ import {
   InlineHtmlSummaryCard,
   PlacesCard,
   ResultCards,
+  RICH_CARD_BLOCK_KINDS,
   StatusCard,
+  UiSpecCard,
   WeatherCard,
 } from "../cards/ResultCards";
 import { RoutineApprovalDetail } from "../cards/routine-approval-detail";
@@ -156,19 +158,8 @@ function MessageBubbleWithMentions({
   );
 }
 
-/** Blocks drawn as their own card between the message's text pieces. */
 function isOwnCardBlock(block: MessageBlock): boolean {
-  return (
-    isSpecialMessageBlock(block) ||
-    block.kind === "page" ||
-    block.kind === "app" ||
-    block.kind === "card" ||
-    block.kind === "result_cards" ||
-    block.kind === "weather" ||
-    block.kind === "places" ||
-    block.kind === "inline_html" ||
-    block.kind === "tool_question"
-  );
+  return isSpecialMessageBlock(block) || RICH_CARD_BLOCK_KINDS.has(block.kind);
 }
 
 function pieceShowsSender(blocks: readonly MessageBlock[]): boolean {
@@ -194,6 +185,7 @@ function MessageBubbleBody(props: ComponentProps<typeof MessageBubbleContent>) {
     if (first.kind === "places") return <PlacesCard key={`places-${index}`} block={first} />;
     if (first.kind === "inline_html")
       return <InlineHtmlSummaryCard key={`html-${index}`} block={first} />;
+    if (first.kind === "ui") return <UiSpecCard key={`ui-${index}`} block={first} />;
     if (first.kind === "card") return <StatusCard key={`card-${index}`} block={first} />;
     if (first.kind === "tool_question")
       return (

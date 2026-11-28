@@ -6,6 +6,7 @@ import {
   attachmentSizeLabel,
   isAllowedAttachmentMimeType,
   isAttachmentImageMimeType,
+  summarizeUiSpec,
 } from "@rakazo/contracts";
 import { askOptionLetter, isQuestionAskBlock } from "../asks/ask-kind.js";
 import { sliceWellFormed } from "../primitives/utf8.js";
@@ -282,6 +283,9 @@ function blockHistoryText(block: MessageBlock): string {
   }
   if (block.kind === "inline_html") {
     return `[html: ${block.title}]`;
+  }
+  if (block.kind === "ui") {
+    return `[ui: ${summarizeUiSpec(block.spec, block.title)}]`;
   }
   if (block.kind === "app") return `[app: ${block.server} showed ${block.tool}]`;
   if (block.kind === "image") return `[image: ${block.name}]`;

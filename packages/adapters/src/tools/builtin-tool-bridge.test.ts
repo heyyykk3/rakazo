@@ -46,6 +46,7 @@ describe("built-in tool bridge", () => {
       "read_file",
       "read_history",
       "remember",
+      "render_ui",
       "request_secret",
       "request_takeover",
       "run_subagent",
@@ -77,7 +78,7 @@ describe("built-in tool bridge", () => {
     // finds no display; schedule_create takes an end date for a repeat or watch, so a limited
     // stretch is one routine; find_tool also finds apps and paid services; react, show_cards,
     // show_status, show_weather, show_places, show_html and schedule_create window/webhookPreset/deliverTo are listed.
-    expect(definitionBytes(listed)).toBeLessThanOrEqual(40_500);
+    expect(definitionBytes(listed)).toBeLessThanOrEqual(42_500);
     expect(deferred.map((tool) => tool.name)).toEqual(
       expect.arrayContaining(["render_plot", "create_space", "generate_secret", "scratchpad_add"]),
     );

@@ -309,3 +309,17 @@ export function InlineHtmlSummaryCard({ block }: { block: InlineHtmlBlock }) {
     </View>
   );
 }
+
+export const RICH_CARD_BLOCK_KINDS = new Set([
+  "page",
+  "app",
+  "card",
+  "result_cards",
+  "weather",
+  "places",
+  "inline_html",
+  "ui",
+  "tool_question",
+]);
+
+export { UiSpecCard } from "./UiSpecCard";

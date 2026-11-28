@@ -1208,6 +1208,12 @@ importers:
 
   packages/chat-ui:
     dependencies:
+      '@json-render/core':
+        specifier: 0.23.2
+        version: 0.23.2(zod@4.6.7)
+      '@json-render/react':
+        specifier: 0.23.2
+        version: 0.23.2(react@19.3.1)(zod@4.6.7)
       '@rakazo/contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -1223,6 +1229,9 @@ importers:
       linkify-it:
         specifier: 5.0.2
         version: 5.0.2
+      lucide-react:
+        specifier: 1.70.0
+        version: 1.70.0(@types/react@19.3.0)(react@19.3.1)
       mermaid:
         specifier: 11.17.2
         version: 11.17.2
@@ -1244,6 +1253,9 @@ importers:
       unified:
         specifier: 11.0.5
         version: 11.0.5
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@ronradtke/react-native-markdown-display':
         specifier: 9.0.3
@@ -3867,6 +3879,16 @@ packages:
     engines: {node: '>= 10.16.0'}
     peerDependencies:
       jsep: ^0.4.0||^1.0.0
+
+  '@json-render/core@0.23.2':
+    resolution: {integrity: sha512-2BRXjS2uWLLmlPnlw9kvtCYJFSmnYqBhUyqf6dx7MheKhedGoz80rf4s0XTdGDVue2MLwnFqpcamcEnHi1HLeQ==}
+    peerDependencies:
+      zod: ^4.0.0
+
+  '@json-render/react@0.23.2':
+    resolution: {integrity: sha512-DzHB+UekHk5acxjFU2+qleFhCncOmYLEZXXQT6D3hlE0PsJ/kKEb2be0WfwqFJ0ypDC0DQmnKp3/pQDlW64oAQ==}
+    peerDependencies:
+      react: 19.3.1
 
   '@koromix/koffi-android-arm64@3.3.7':
     resolution: {integrity: sha512-330J8SnMF48DwADEbPYb5gAIM0mo3dZAsLUkuhyEPTPF49h73hRO7LMVXPkUmeXkK/J5Uvgsaem6Lx86Uev3GA==}
@@ -16865,6 +16887,17 @@ snapshots:
   '@jsep-plugin/regex@1.1.0(jsep@1.6.0)':
     dependencies:
       jsep: 1.6.0
+
+  '@json-render/core@0.23.2(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
+
+  '@json-render/react@0.23.2(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      '@json-render/core': 0.23.2(zod@4.6.7)
+      react: 19.3.1
+    transitivePeerDependencies:
+      - zod
 
   '@koromix/koffi-android-arm64@3.3.7':
     optional: true

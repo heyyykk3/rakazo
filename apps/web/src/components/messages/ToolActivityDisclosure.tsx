@@ -199,15 +199,31 @@ export function ToolSteps({
  * The tool-activity card. It starts open while the run is live and folds when the run
  * ends. The keyed default keeps manual toggles until the run changes phase.
  */
+function compactStepSummary(steps: readonly ToolStep[]): string | undefined {
+  const labels: string[] = [];
+  for (const step of steps) {
+    const clean = step.label.trim();
+    if (!clean || labels.includes(clean)) continue;
+    labels.push(clean);
+    if (labels.length === 2) break;
+  }
+  if (labels.length === 0) return undefined;
+  return labels.join(", ");
+}
+
 export function ToolActivityDisclosure({
   live,
   stepCount,
   durationMs,
+  botName,
+  stepSummary,
   children,
 }: {
   live: boolean;
   stepCount: number;
   durationMs?: number;
+  botName?: string;
+  stepSummary?: string;
   children: ReactNode;
 }) {
   const duration = formatCompactDuration(durationMs);
@@ -232,11 +248,17 @@ export function ToolActivityDisclosure({
           className="transition-transform duration-150 group-data-panel-open:rotate-90 motion-reduce:transition-none"
         />
         <span className="flex items-center gap-2">
+          {botName ? <span className="font-semibold text-foreground/80">{botName}</span> : null}
           <span>{live ? <Trans>Working…</Trans> : <Trans>Done</Trans>}</span>
           <span>
             <Plural value={toolCount} one="# tool" other="# tools" />
           </span>
           {!live && duration ? <span>{duration}</span> : null}
+          {!live && stepSummary ? (
+            <span className="max-w-60 truncate font-normal text-muted-foreground/80">
+              {stepSummary}
+            </span>
+          ) : null}
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent hiddenUntilFound>
@@ -254,18 +276,26 @@ export function StandaloneToolActivity({
   steps,
   stepCount,
   durationMs,
+  botName,
   artifactTarget,
 }: {
   live: boolean;
   steps: readonly ToolStep[];
   stepCount: number;
   durationMs?: number;
+  botName?: string;
   artifactTarget?: ArtifactTarget;
 }) {
   return (
     <div className="flex justify-start" dir="ltr" data-testid="tool-activity-line">
       <div className="max-w-full min-w-0 ps-1">
-        <ToolActivityDisclosure live={live} stepCount={stepCount} durationMs={durationMs}>
+        <ToolActivityDisclosure
+          live={live}
+          stepCount={stepCount}
+          durationMs={durationMs}
+          botName={botName}
+          stepSummary={compactStepSummary(steps)}
+        >
           <ToolSteps
             steps={steps}
             currentIndex={live ? steps.length - 1 : undefined}
@@ -282,10 +312,12 @@ export function StandaloneToolActivity({
 export function ToolOnlyNarration({
   blocks,
   live,
+  botName,
   artifactTarget,
 }: {
   blocks: readonly ThreadMessage["blocks"][number][];
   live: boolean;
+  botName?: string;
   artifactTarget?: ArtifactTarget;
 }) {
   return (
@@ -298,6 +330,7 @@ export function ToolOnlyNarration({
             steps={block.steps}
             stepCount={toolStepCount(block.steps)}
             durationMs={block.durationMs}
+            botName={botName}
             artifactTarget={artifactTarget}
           />
         ) : null,

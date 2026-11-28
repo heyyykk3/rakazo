@@ -39,6 +39,7 @@ import {
   ToolSteps,
 } from "../../../components/messages/ToolActivityDisclosure";
 import { ToolQuestionCard } from "../../../components/messages/ToolQuestionCard";
+import { UiSpecCard } from "../../../components/messages/UiSpecCard";
 import { PageBlockCard } from "../../../components/pages/PageBlockCard";
 import { SkillDraftCard } from "../../../components/teach/SkillDraftCard";
 import {
@@ -69,8 +70,8 @@ import { MessageHoverActions } from "./message-hover-actions";
 import { HandoffGroupRow } from "./peer-activity-group";
 import { RoutineEventRow } from "./routine-event-row";
 
-const LONG_BOT_TEXT_CHARS = 1_200;
-const LONG_BOT_TEXT_LINES = 20;
+const LONG_BOT_TEXT_CHARS = 900;
+const LONG_BOT_TEXT_LINES = 14;
 
 function derivePageTitle(markdown: string, fallback: string): string {
   const firstLine = markdown
@@ -103,7 +104,7 @@ function BotTextBubble({
 }) {
   const isLong =
     !isLive && (text.length > LONG_BOT_TEXT_CHARS || text.split("\n").length > LONG_BOT_TEXT_LINES);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   return (
     <div
       data-testid="message-bot-bubble"
@@ -112,12 +113,12 @@ function BotTextBubble({
     >
       <div
         data-quote-message-id={quoteMessageId}
-        className={collapsed ? "relative max-h-60 overflow-hidden" : undefined}
+        className={isLong && collapsed ? "relative max-h-60 overflow-hidden" : undefined}
       >
         <ChatMarkdown renderMention={renderMention} onOpenPage={openPage}>
           {text}
         </ChatMarkdown>
-        {collapsed ? (
+        {isLong && collapsed ? (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-muted to-transparent"
@@ -140,7 +141,7 @@ function BotTextBubble({
             onClick={() => setCollapsed((prev) => !prev)}
             className="text-caption font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {collapsed ? <Trans>Show full message</Trans> : <Trans>Collapse</Trans>}
+            {collapsed ? <Trans>Show more</Trans> : <Trans>Show less</Trans>}
           </button>
         </div>
       ) : null}
@@ -407,6 +408,7 @@ export const MessageView = memo(function MessageView({
             <ToolOnlyNarration
               blocks={visibleNarrationBlocks}
               live={isLive}
+              botName={hideSenderLabel ? speakerName : undefined}
               artifactTarget={artifactTarget}
             />
             {hoverActions}
@@ -432,6 +434,7 @@ export const MessageView = memo(function MessageView({
                       live={isLive}
                       stepCount={toolStepCount(block.steps)}
                       durationMs={block.durationMs}
+                      botName={hideSenderLabel ? speakerName : undefined}
                     >
                       <ToolSteps
                         steps={block.steps}
@@ -486,6 +489,7 @@ export const MessageView = memo(function MessageView({
                 steps={block.steps}
                 stepCount={toolStepCount(block.steps)}
                 durationMs={block.durationMs}
+                botName={hideSenderLabel ? speakerName : undefined}
               />
             );
           }
@@ -815,6 +819,14 @@ export const MessageView = memo(function MessageView({
             return (
               <div key={i} className="relative w-full min-w-0">
                 <InlineHtmlCard block={block} />
+                {i === hoverAnchorIndex ? hoverActions : null}
+              </div>
+            );
+          }
+          if (block.kind === "ui") {
+            return (
+              <div key={i} className="relative w-full min-w-0">
+                <UiSpecCard block={block} />
                 {i === hoverAnchorIndex ? hoverActions : null}
               </div>
             );

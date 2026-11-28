@@ -1,4 +1,5 @@
 import type { MessageBlock } from "@rakazo/contracts";
+import { summarizeUiSpec } from "@rakazo/contracts";
 import { isToolActivityBlock } from "../runs/tool-activity.js";
 
 /** A fenced block becomes a mention of itself, with its language if known. */
@@ -359,6 +360,9 @@ export function speechFromBlocks(blocks: MessageBlock[]): string {
       }
       if (block.kind === "inline_html") {
         return block.title;
+      }
+      if (block.kind === "ui") {
+        return summarizeUiSpec(block.spec, block.title);
       }
       return "";
     })

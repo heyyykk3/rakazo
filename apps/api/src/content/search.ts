@@ -1,5 +1,5 @@
 import type { Actor, MessageBlock, SearchHit } from "@rakazo/contracts";
-import { GROUP_MEMBER_MIN } from "@rakazo/contracts";
+import { GROUP_MEMBER_MIN, summarizeUiSpec } from "@rakazo/contracts";
 import {
   displayName,
   escapeJsonSearchWildcards,
@@ -487,9 +487,11 @@ function pushMessageHits(
                     .join(" ")
                 : block.kind === "inline_html"
                   ? block.title
-                  : block.kind === "ask"
-                    ? block.text
-                    : null;
+                  : block.kind === "ui"
+                    ? summarizeUiSpec(block.spec, block.title)
+                    : block.kind === "ask"
+                      ? block.text
+                      : null;
     if (structuredText && matchesSearchQuery(ctx.query, structuredText)) {
       ctx.push({
         kind: "message",

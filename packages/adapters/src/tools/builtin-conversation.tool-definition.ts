@@ -328,6 +328,55 @@ export const conversationTools: ConnectorTool[] = [
     },
   },
   {
+    name: "render_ui",
+    description:
+      "Render a structured visual card inline in chat using the json-render spec (root + elements map). Use this single tool for weather cards, places with interactive coordinate maps, flights, hotels, bank summaries, comparisons, metrics, status cards, and tables instead of plain text lists. Components: Card(title,subtitle,footer,children), Stack(direction:vertical|horizontal,gap:sm|md|lg,wrap,children), Grid(columns:1-4,gap,children), Text(content,variant:title|heading|body|muted|mono), Metric(label,value,change,detail), Badge(label,tone:default|success|warning|destructive), KeyValue(items:[{label,value}]), ListItem(title,subtitle,meta,badge,imageUrl,url), Map(markers:[{label,lat,lng,subtitle,url}]), Table(columns,rows), LinkButton(label,url), Image(src,alt), Divider.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", maxLength: 120 },
+        spec: {
+          type: "object",
+          properties: {
+            root: { type: "string", maxLength: 64 },
+            elements: {
+              type: "object",
+              additionalProperties: {
+                type: "object",
+                properties: {
+                  type: {
+                    type: "string",
+                    enum: [
+                      "Card",
+                      "Stack",
+                      "Grid",
+                      "Text",
+                      "Metric",
+                      "Badge",
+                      "KeyValue",
+                      "ListItem",
+                      "Map",
+                      "Table",
+                      "LinkButton",
+                      "Image",
+                      "Divider",
+                    ],
+                  },
+                  props: { type: "object" },
+                  children: { type: "array", items: { type: "string" } },
+                },
+                required: ["type", "props"],
+              },
+            },
+            state: { type: "object" },
+          },
+          required: ["root", "elements"],
+        },
+      },
+      required: ["spec"],
+    },
+  },
+  {
     name: "request_secret",
     get description() {
       return secretAskToolSurface().description;

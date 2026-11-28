@@ -11,6 +11,7 @@ import { McpTransportSchema } from "../integrations/mcp.js";
 import { McpAppCspSchema } from "../integrations/mcp-app.js";
 import { OutgoingDraft } from "../integrations/outgoing-draft.js";
 import { ToolQuestionSchema } from "../integrations/tool-question.js";
+import { UiSpecSchema } from "./ui-spec.js";
 
 export const MessageRole = z.enum(["user", "bot", "system"]);
 export const BotMessageIntent = z.enum(["request", "result", "question", "status", "fyi"]);
@@ -198,6 +199,11 @@ export const MessageBlock = z.discriminatedUnion("kind", [
     title: z.string().max(120),
     html: z.string().max(65_536),
     height: z.number().int().min(120).max(720).optional(),
+  }),
+  z.object({
+    kind: z.literal("ui"),
+    title: z.string().max(120).optional(),
+    spec: UiSpecSchema,
   }),
   z.object({
     kind: z.literal("ask"),

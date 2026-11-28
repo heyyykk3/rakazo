@@ -183,6 +183,7 @@ export function foldPeerReplies<T extends PresentableMessage>(
           block.kind === "weather" ||
           block.kind === "places" ||
           block.kind === "inline_html" ||
+          block.kind === "ui" ||
           block.kind === "app" ||
           block.kind === "page",
       )

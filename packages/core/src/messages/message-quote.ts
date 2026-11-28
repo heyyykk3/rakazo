@@ -1,5 +1,10 @@
 import type { MessageBlock, ReplyPreview } from "@rakazo/contracts";
-import { droppedTableHtmlText, linkLabel, truncateReplyQuote } from "@rakazo/contracts";
+import {
+  droppedTableHtmlText,
+  linkLabel,
+  summarizeUiSpec,
+  truncateReplyQuote,
+} from "@rakazo/contracts";
 import { toText } from "hast-util-to-text";
 import { toHast } from "mdast-util-to-hast";
 import remarkGfm from "remark-gfm";
@@ -192,6 +197,8 @@ function replyBlockText(block: MessageBlock): string {
       return block.title || block.items.map((item) => item.name).join(", ");
     case "inline_html":
       return block.title;
+    case "ui":
+      return summarizeUiSpec(block.spec, block.title);
     case "steps":
       return block.steps.map((step) => step.label).join(", ");
     case "voice_call":

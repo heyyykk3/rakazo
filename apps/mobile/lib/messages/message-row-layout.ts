@@ -30,6 +30,7 @@ export function messageRowLayout(
       block.kind === "weather" ||
       block.kind === "places" ||
       block.kind === "inline_html" ||
+      block.kind === "ui" ||
       (block.kind === "ask" &&
         block.status !== "answered" &&
         Boolean(block.actions?.length) &&

@@ -124,13 +124,56 @@ export function openAiCompatibleModel(
           thinkingLevelMap: reasoning ? { ...REASONING_THINKING_LEVELS } : { off: "none" },
         }),
     input: inputModalities(acceptsImages),
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    cost: catalogCostForModelId(id, baseUrl),
     contextWindow,
     maxTokens,
   };
 }
 
 let anthropicCatalog: ReturnType<typeof builtinModels> | undefined;
+const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
+const COST_LOOKUP_PROVIDERS = [
+  "amazon-bedrock",
+  "anthropic",
+  "openai",
+  "google",
+  "xai",
+  "deepseek",
+  "openrouter",
+] as const;
+
+/**
+ * Resolves known catalog pricing for OpenAI-compatible gateways that proxy cloud models
+ * (for example `bedrock/global.anthropic.claude-opus-5-5` or `anthropic/claude-sonnet-5`).
+ * Private/local endpoints stay at zero cost unless the gateway reports its own cost.
+ */
+function catalogCostForModelId(id: string, baseUrl: string): Model<Api>["cost"] {
+  try {
+    const host = new URL(baseUrl).hostname;
+    if (isPrivateOpenAiCompatibleHostname(host)) return { ...ZERO_COST };
+  } catch {
+    return { ...ZERO_COST };
+  }
+  anthropicCatalog ??= builtinModels();
+  const trimmed = id.trim();
+  if (!trimmed) return { ...ZERO_COST };
+  const slashStripped = trimmed.includes("/") ? trimmed.slice(trimmed.indexOf("/") + 1) : trimmed;
+  const regionStripped = slashStripped.replace(
+    /^(?:global|us|eu|ap|au|in|jp)\.(?:anthropic|openai|google|meta|deepseek)\./i,
+    "",
+  );
+  const vendorStripped = slashStripped.replace(/^(?:anthropic|openai|google|meta|deepseek)\./i, "");
+  const candidates = [...new Set([trimmed, slashStripped, regionStripped, vendorStripped])];
+  for (const candidate of candidates) {
+    for (const provider of COST_LOOKUP_PROVIDERS) {
+      const known = anthropicCatalog.getModel(provider, candidate);
+      if (known?.cost && (known.cost.input > 0 || known.cost.output > 0)) {
+        return { ...known.cost };
+      }
+    }
+  }
+  return { ...ZERO_COST };
+}
 
 /**
  * The built-in Anthropic catalog's thinking settings for the same model id, if any. Only the

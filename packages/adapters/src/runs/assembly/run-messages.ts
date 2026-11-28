@@ -117,6 +117,33 @@ export function redactBlocks(blocks: MessageBlock[], secrets: string[]): Message
         html: redactSecrets(block.html, secrets),
       };
     }
+    if (block.kind === "ui") {
+      const redactRecord = (record: Record<string, unknown>): Record<string, unknown> =>
+        Object.fromEntries(Object.entries(record).map(([k, v]) => [k, redactDeep(v)]));
+      const redactDeep = (value: unknown): unknown => {
+        if (typeof value === "string") return redactSecrets(value, secrets);
+        if (Array.isArray(value)) return value.map(redactDeep);
+        if (value && typeof value === "object") {
+          return redactRecord(value as Record<string, unknown>);
+        }
+        return value;
+      };
+      const uiState = block.spec.state;
+      return {
+        ...block,
+        ...(block.title ? { title: redactSecrets(block.title, secrets) } : {}),
+        spec: {
+          ...block.spec,
+          elements: Object.fromEntries(
+            Object.entries(block.spec.elements).map(([id, el]) => [
+              id,
+              { ...el, props: redactRecord(el.props) },
+            ]),
+          ),
+          ...(uiState ? { state: redactRecord(uiState) } : {}),
+        },
+      };
+    }
     if (block.kind === "page") return { ...block, title: redactSecrets(block.title, secrets) };
     if (block.kind === "steps") {
       return {

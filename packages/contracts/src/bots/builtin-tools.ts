@@ -47,6 +47,7 @@ export const BUILTIN_TOOL_NAMES = [
   "show_weather",
   "show_places",
   "show_html",
+  "render_ui",
   "request_secret",
   "generate_secret",
   "list_secrets",

@@ -35,6 +35,7 @@ import { toolResultFingerprint } from "./tool-loop.js";
 import { keepToolStepResult } from "./tool-step-calls.js";
 
 const LONG_REPLY_PAGE_GUARD_CHARS = 1_200;
+const LONG_REPLY_PAGE_GUARD_LINES = 22;
 
 export async function runModelTurn(
   services: RunExecutorServices,
@@ -502,7 +503,8 @@ async function maybeRunLongReplyPageFollowUp(
     reply.explicitNoResponse ||
     savePageTools.length === 0 ||
     reply.toolCalls.some((call) => call.tool === "save_page") ||
-    draftText.length <= LONG_REPLY_PAGE_GUARD_CHARS
+    (draftText.length <= LONG_REPLY_PAGE_GUARD_CHARS &&
+      draftText.split("\n").length <= LONG_REPLY_PAGE_GUARD_LINES)
   ) {
     return false;
   }

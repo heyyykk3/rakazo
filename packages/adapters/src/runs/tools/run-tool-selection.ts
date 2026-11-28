@@ -112,6 +112,7 @@ const BACKGROUND_DROPPED_TOOL_NAMES: ReadonlySet<string> = new Set([
   "show_weather",
   "show_places",
   "show_html",
+  "render_ui",
   "message_bot",
   "handoff_to_bot",
   "message_agent",
@@ -131,6 +132,7 @@ export const SUBAGENT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "show_weather",
   "show_places",
   "show_html",
+  "render_ui",
   "call_user",
   "place_call",
   "end_call",
@@ -138,6 +140,14 @@ export const SUBAGENT_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
   "update_bot",
   "update_preferences",
   "feedback",
+]);
+
+/** Superseded by the single json-render `render_ui` tool; kept as handlers for older transcripts. */
+const LEGACY_CARD_TOOL_NAMES: ReadonlySet<string> = new Set([
+  "show_status",
+  "show_cards",
+  "show_weather",
+  "show_places",
 ]);
 
 /** Cross-owner agent connections only exist for chat-linked bots, in turns that can talk. */
@@ -247,6 +257,7 @@ export function selectBuiltinToolsForRun(options: {
   ).filter(
     (tool) =>
       !disabled.has(tool.name) &&
+      !LEGACY_CARD_TOOL_NAMES.has(tool.name) &&
       (options.trigger !== "created" || CREATED_RUN_TOOL_NAMES.has(tool.name)) &&
       (options.trigger !== BACKGROUND_HELPER_TRIGGER || !SUBAGENT_HIDDEN_TOOLS.has(tool.name)) &&
       // A run nobody is watching is offered them too; its writes wait for the owner's approval.

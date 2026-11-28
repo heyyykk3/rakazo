@@ -235,4 +235,54 @@ describe("bot react, show_status, and show_cards tools", () => {
       height: 240,
     });
   });
+
+  it("posts a sanitized json-render ui block through render_ui and drops unsafe URLs", async () => {
+    const { ctx, createdMessages } = makeContext();
+    const result = await messagingTools.render_ui!(
+      ctx,
+      makeCall({
+        title: "Toronto Weather",
+        spec: {
+          root: "card",
+          elements: {
+            card: {
+              type: "Card",
+              props: { title: "Toronto Weather super-secret-token" },
+              children: ["temp", "link"],
+            },
+            temp: {
+              type: "Metric",
+              props: { label: "Now", value: "8C", detail: "Clear" },
+            },
+            link: {
+              type: "LinkButton",
+              props: { label: "Bad", url: "javascript:alert(1)" },
+            },
+          },
+        },
+      }),
+    );
+    expect(result).toEqual({ ok: true, elements: 3 });
+    expect(createdMessages[0]?.blocks[0]).toMatchObject({
+      kind: "ui",
+      title: "Toronto Weather",
+      spec: {
+        root: "card",
+        elements: {
+          card: {
+            type: "Card",
+            props: { title: expect.not.stringContaining("super-secret-token") },
+          },
+          link: {
+            type: "LinkButton",
+            props: { label: "Bad" },
+          },
+        },
+      },
+    });
+    const posted = createdMessages[0]?.blocks[0] as
+      | { spec?: { elements?: { link?: { props?: Record<string, unknown> } } } }
+      | undefined;
+    expect(posted?.spec?.elements?.link?.props?.url).toBeUndefined();
+  });
 });

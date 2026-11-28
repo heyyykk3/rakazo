@@ -32,6 +32,11 @@ export function replyShapeGuidanceForOfferedTools(
       "When the answer is longer than that (more than five list items, a comparison, a report, a briefing or a plan), build a page with save_page and reply with one sentence saying what it shows.",
     );
   }
+  if (!disabled?.has("render_ui")) {
+    parts.push(
+      "Use render_ui to display structured visual cards (weather forecasts, places with Map coordinates and links, flights, hotels, bank summaries, metrics, comparisons, or status cards) instead of plain text lists.",
+    );
+  }
   const media: string[] = [];
   if (!disabled?.has("render_plot")) media.push("charts with render_plot");
   if (!disabled?.has("attach_file")) media.push("files or pictures with attach_file");
@@ -40,7 +45,7 @@ export function replyShapeGuidanceForOfferedTools(
   }
   if (!disabled?.has("ask_user")) {
     parts.push(
-      "Call ask_user only when the person genuinely must pick between distinct options, never for routine confirmation of work they already asked for.",
+      "Call ask_user when the person must pick between distinct options, or to show a brief confirmation card (Confirm / Cancel) before creating a new recurring routine or scheduled reminder with schedule_create unless they already confirmed it.",
     );
   }
   if (options?.reactOffered && !disabled?.has("react")) {

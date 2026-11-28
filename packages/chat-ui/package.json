@@ -9,6 +9,7 @@
     "./model-discovery": "./src/use-compatible-model-discovery.ts",
     "./native": "./src/markdown.native.tsx",
     "./page-state": "./src/page-state.ts",
+    "./ui-render-web": "./src/ui-render-web.tsx",
     "./web": "./src/markdown.web.tsx"
   },
   "scripts": {
@@ -16,24 +17,28 @@
     "test": "vitest run --root ../.. packages/chat-ui/src"
   },
   "dependencies": {
+    "@json-render/core": "0.23.2",
+    "@json-render/react": "0.23.2",
     "@rakazo/contracts": "workspace:*",
     "@rakazo/core": "workspace:*",
     "@rakazo/ui-tokens": "workspace:*",
     "@rakazo/ui-web": "workspace:*",
     "linkify-it": "5.0.2",
+    "lucide-react": "1.70.0",
     "mermaid": "11.17.2",
     "prism-react-renderer": "2.4.1",
     "react-markdown": "10.1.0",
     "remark-breaks": "4.0.0",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",
-    "unified": "11.0.5"
+    "unified": "11.0.5",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
+    "@ronradtke/react-native-markdown-display": "9.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": ">=0.79",
-    "@ronradtke/react-native-markdown-display": "9.0.3",
     "react-native-enriched-markdown": "1.2.0"
   },
   "peerDependenciesMeta": {
@@ -51,14 +56,14 @@
     }
   },
   "devDependencies": {
+    "@ronradtke/react-native-markdown-display": "9.0.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-native": "0.88.1",
+    "react-native-enriched-markdown": "1.2.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.0",
-    "@ronradtke/react-native-markdown-display": "9.0.3",
-    "react-native-enriched-markdown": "1.2.0"
+    "vitest": "5.1.0"
   }
 }

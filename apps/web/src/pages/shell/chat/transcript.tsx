@@ -854,6 +854,7 @@ export const Transcript = memo(function Transcript({
                                     block.kind === "weather" ||
                                     block.kind === "places" ||
                                     block.kind === "inline_html" ||
+                                    block.kind === "ui" ||
                                     block.kind === "computer" ||
                                     block.kind === "routine_event",
                                 ) || pageView.pages.has(message.id)
