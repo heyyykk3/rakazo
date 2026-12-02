@@ -5,6 +5,8 @@ import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import {
   currentTurnDataPrompt,
+  RAKAZO_JUDGMENT_INSTRUCTION,
+  RAKAZO_OUTBOUND_INSTRUCTION,
   RAKAZO_PLATFORM_INSTRUCTION,
   RAKAZO_VOICE_INSTRUCTION,
   userTurnInstructions,
@@ -351,7 +353,7 @@ describe("Pi outgoing provider prefixes", () => {
         expect(request.messages[0]?.role).toBe("system");
         expect(
           String(request.messages[0]?.content).startsWith(
-            `${RAKAZO_PLATFORM_INSTRUCTION}\n\n${RAKAZO_VOICE_INSTRUCTION}\n\nStable guidance.\nStable constraints.`,
+            `${RAKAZO_PLATFORM_INSTRUCTION}\n\n${RAKAZO_VOICE_INSTRUCTION}\n\n${RAKAZO_JUDGMENT_INSTRUCTION}\n\n${RAKAZO_OUTBOUND_INSTRUCTION}\n\nStable guidance.\nStable constraints.`,
           ),
         ).toBe(true);
       }

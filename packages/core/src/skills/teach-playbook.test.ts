@@ -264,13 +264,13 @@ describe("playbook defaults", () => {
     expect(buildPlaybookFromRecording("", [])).toMatchInlineSnapshot(`
       {
         "approvalBoundaries": "Do not send messages, spend money, publish content, or delete data without explicit user approval.",
-        "failureHandling": "If a step fails or the expected screen is not visible, stop and ask the user before retrying.",
+        "failureHandling": "If a step fails or the expected screen is not visible, re-check the screen and retry a reversible step once yourself; if it still fails, stop and tell the user what blocked you.",
         "howToCheck": "Confirm the outcome matches the user's goal before reporting success.",
         "inputs": [],
         "steps": [
           "Repeat the demonstrated workflow using the same navigation pattern.",
         ],
-        "whatToReturn": "A short summary of what was completed and where outputs were saved.",
+        "whatToReturn": "What got done, up front in a sentence or two, and where the outputs were saved.",
         "whenToUse": "When the user asks to repeat the demonstrated task.",
       }
     `);

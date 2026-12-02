@@ -156,15 +156,14 @@ describe("Pi choice asks", () => {
     expect(events.some((event) => event.type === "ask")).toBe(false);
   });
 
-  it("accepts up to six choices", async () => {
-    fakeAgentState.question = "Pick a day";
-    fakeAgentState.options = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    const runtime = new PiAgentRuntime();
+  it("rejects four choices before emitting an ask", async () => {
+    fakeAgentState.options = ["Mon", "Tue", "Wed", "Thu"];
     const events: AgentRuntimeEvent[] = [];
-
-    for await (const event of runtime.run(runRequest, runContext)) events.push(event);
-    const ask = events.find((event) => event.type === "ask");
-    expect(ask?.type === "ask" ? ask.actions?.length : 0).toBe(6);
+    await expect(async () => {
+      for await (const event of new PiAgentRuntime().run(runRequest, runContext))
+        events.push(event);
+    }).rejects.toThrow("ask_user requires two to three unique, non-empty options");
+    expect(events.some((event) => event.type === "ask")).toBe(false);
   });
 
   it("rejects an empty choice set before emitting an ask", async () => {
@@ -174,7 +173,7 @@ describe("Pi choice asks", () => {
 
     await expect(async () => {
       for await (const event of runtime.run(runRequest, runContext)) events.push(event);
-    }).rejects.toThrow("ask_user requires two to six unique, non-empty options");
+    }).rejects.toThrow("ask_user requires two to three unique, non-empty options");
     expect(events.some((event) => event.type === "ask")).toBe(false);
   });
 });

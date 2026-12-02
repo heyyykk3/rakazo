@@ -15,6 +15,7 @@ import {
   normalizeOpenAiToolParameters,
   openAiToolParametersNeedNormalization,
 } from "../../../models/endpoints/openai-tool-parameters.js";
+import { MAX_ASK_USER_OPTIONS } from "../../../tools/builtin-conversation.tool-definition.js";
 import { SELECTED_SCHEMA_MAX_BYTES } from "../../../tools/lazy-tool-catalog.js";
 
 export function parametersFor(tool: ConnectorTool) {
@@ -79,7 +80,7 @@ function builtinParameters(tool: ConnectorTool) {
       detail: Type.Optional(Type.String({ maxLength: MAX_APPROVAL_DETAIL_LENGTH })),
       options: Type.Array(Type.String({ minLength: 1, maxLength: 80 }), {
         minItems: 2,
-        maxItems: 4,
+        maxItems: MAX_ASK_USER_OPTIONS,
         uniqueItems: true,
       }),
     });

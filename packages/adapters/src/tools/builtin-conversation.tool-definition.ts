@@ -14,6 +14,8 @@ import { z } from "zod";
 import { messageUserMaxLength } from "../runs/lifecycle/user-progress.js";
 import { allowPrivateHttpSecretOrigins } from "../secrets/bot-secrets.js";
 
+export const MAX_ASK_USER_OPTIONS = 3;
+
 export const RememberInputSchema = z.object({
   operations: z
     .array(
@@ -123,7 +125,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "ask_user",
     description:
-      "Ask the user one short multiple-choice question with tappable options, then wait for their selection. Use this instead of listing two to six choices in text; they can still type their own. Put the content the user is deciding about, such as a draft email, in `detail`.",
+      "Ask the user one short question with tappable options, two ideally and three at most, then wait for their pick; they can still type their own. Use it instead of listing choices in text, only for decisions you should not make yourself, and to get approval on a draft before it is sent in their name. Put what they are deciding about, such as a draft email with its recipients, in `detail`.",
     inputSchema: {
       type: "object",
       properties: {
@@ -133,7 +135,7 @@ export const conversationTools: ConnectorTool[] = [
           type: "array",
           items: { type: "string", minLength: 1, maxLength: 80 },
           minItems: 2,
-          maxItems: 6,
+          maxItems: MAX_ASK_USER_OPTIONS,
           uniqueItems: true,
         },
       },
@@ -144,7 +146,7 @@ export const conversationTools: ConnectorTool[] = [
     name: "message_user",
     // Read lazily: the cap comes from process.env, which may be filled after import.
     get description() {
-      return `Post a short progress update to the user in this chat immediately. Does not end your turn. Use sparingly during long work for high-signal beats (what you are checking, then a result). Do not dump tool logs, thinking, or a play-by-play of every call. HARD LIMIT: cut off silently at ${messageUserMaxLength()} characters, so never put your final answer, a report, or any long-form content here \u2014 it will arrive mangled and the user will never see the rest. Always write your complete final answer in your normal reply, not here.`;
+      return `Post a short, friendly progress line to the user in this chat right away. Does not end your turn. Use it once at the start to name the first step, then only at real milestones in long work. No tool logs, thinking, tool names, ids, or play-by-play of calls. HARD LIMIT: cut off silently at ${messageUserMaxLength()} characters, so never put your final answer, a report, or any long-form content here \u2014 it will arrive mangled and the user will never see the rest. Always write your complete final answer in your normal reply, not here.`;
     },
     get inputSchema() {
       return {
@@ -164,7 +166,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "react",
     description:
-      "React to a message in this chat with one emoji instead of posting a filler reply like 'thanks' or 'got it'. Defaults to the message that triggered this turn.",
+      "React to a message in this chat with one emoji. Use it for small things, like thanks, OK, got it or sounds good, instead of writing a filler reply; send no text alongside it. Defaults to the message that triggered this turn.",
     inputSchema: {
       type: "object",
       properties: {
@@ -185,7 +187,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "show_status",
     description:
-      "Post a compact key-to-value status card in this chat (for example Flight AC123 -> On time, Gate -> B14). Use for short structured status results instead of plain bullet text.",
+      "Post a compact key-to-value status card in this chat (for example Flight AC123 -> On time, Gate -> B14). Use it when a short structured status reads better as a card than as a sentence.",
     inputSchema: {
       type: "object",
       properties: {
@@ -209,7 +211,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "show_cards",
     description:
-      "Post a swipeable row of visual result cards in this chat for products, flights, hotels, places, or search results instead of a long text list.",
+      "Post a swipeable row of visual result cards in this chat for products, flights, hotels, places, or search results when a handful of visual cards beats a text list.",
     inputSchema: {
       type: "object",
       properties: {
@@ -244,7 +246,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "show_weather",
     description:
-      "Post a structured weather card in this chat with current conditions and optional multi-day forecast instead of plain text.",
+      "Post a structured weather card in this chat with current conditions and an optional multi-day forecast, when the person wants more than a one-line answer.",
     inputSchema: {
       type: "object",
       properties: {
@@ -284,7 +286,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "show_places",
     description:
-      "Post a places card with an interactive map of coordinates and clickable place rows for restaurants, venues, landmarks, or local search results.",
+      "Post a places card with an interactive map of coordinates and clickable place rows for restaurants, venues, landmarks, or local search results, when a map helps.",
     inputSchema: {
       type: "object",
       properties: {
@@ -330,7 +332,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "render_ui",
     description:
-      "Render a structured visual card inline in chat using the json-render spec (root + elements map). Use this single tool for weather cards, places with interactive coordinate maps, flights, hotels, bank summaries, comparisons, metrics, status cards, and tables instead of plain text lists. Components: Card(title,subtitle,footer,children), Stack(direction:vertical|horizontal,gap:sm|md|lg,wrap,children), Grid(columns:1-4,gap,children), Text(content,variant:title|heading|body|muted|mono), Metric(label,value,change,detail), Badge(label,tone:default|success|warning|destructive), KeyValue(items:[{label,value}]), ListItem(title,subtitle,meta,badge,imageUrl,url), Map(markers:[{label,lat,lng,subtitle,url}]), Table(columns,rows), LinkButton(label,url), Image(src,alt), Divider.",
+      "Render a structured visual card inline in chat using the json-render spec (root + elements map). Use this single tool for weather cards, places with interactive coordinate maps, flights, hotels, bank summaries, comparisons, metrics, status cards and tables when a card reads better than a sentence or two; a quick answer needs no card. Components: Card(title,subtitle,footer,children), Stack(direction:vertical|horizontal,gap:sm|md|lg,wrap,children), Grid(columns:1-4,gap,children), Text(content,variant:title|heading|body|muted|mono), Metric(label,value,change,detail), Badge(label,tone:default|success|warning|destructive), KeyValue(items:[{label,value}]), ListItem(title,subtitle,meta,badge,imageUrl,url), Map(markers:[{label,lat,lng,subtitle,url}]), Table(columns,rows), LinkButton(label,url), Image(src,alt), Divider.",
     inputSchema: {
       type: "object",
       properties: {
@@ -455,7 +457,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "save_page",
     description:
-      'Save a page the user opens from the chat: a dashboard, report, tracker or comparison. Pass the page as JSX source written against the Rakazo page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.',
+      'Save a page the user opens from the chat, only for a report or dashboard, a table or a set of charts, something they asked for as a page, or work they will come back to and iterate on. A merely long answer does not qualify: keep that in chat. Once saved, give the user one or two lines and the link, never the body. Pass the page as JSX source written against the Rakazo page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.',
     inputSchema: {
       type: "object",
       properties: {
@@ -529,7 +531,7 @@ export const conversationTools: ConnectorTool[] = [
   },
   {
     name: "remember",
-    description: `Edit your memory. Each entry is one lasting fact in a short plain sentence, not an instruction to yourself. Record a decision as it now stands, not a dated log of who approved what when; when memory holds such a log, replace all of it with the current state; keep long approved text in a file and its path here. Open loops such as waiting for a reply, task progress, one-off details and promises do not belong; the lasting result of finished work, such as where it was saved, does. Operations apply all or none, and the ${BOT_MEMORY_MAX_BYTES / 1024} KB limit counts only the result, so one call can make room and add: remove what ended or is outdated, merge duplicates, rewrite dated histories as how things now stand, or move detail to a file, rather than abbreviating.`,
+    description: `Edit your memory. Each entry is one lasting fact in a short plain sentence, not an instruction to yourself. Record a decision as it now stands, not a dated log of who approved what when; when memory holds such a log, replace all of it with the current state; keep long approved text in a file and its path here. Open loops such as waiting for a reply, task progress, one-off details and promises do not belong; the lasting result of finished work, such as where it was saved, does. Operations apply all or none, and the ${BOT_MEMORY_MAX_BYTES / 1024} KB limit counts only the result, so one call can make room and add: remove what ended or is outdated, merge duplicates, rewrite dated histories as how things now stand, or move detail to a file, rather than abbreviating. Save lasting facts without asking first, and mention the save in passing in your reply.`,
     inputSchema: z.toJSONSchema(RememberInputSchema, { io: "input" }),
   },
   {

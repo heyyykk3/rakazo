@@ -6,7 +6,7 @@ export function messagingDmSurfaceNote(): string {
   return [
     "Chat surface: the owner also reaches you over a messaging app (iMessage/SMS, Slack, WhatsApp, or similar).",
     "That conversation and this one are the same thread; anything you reply here is mirrored to their chat.",
-    "Keep replies concise. They arrive as chat messages.",
+    "Reply like a friend texting: short, plain and warm, with the answer first. They arrive as chat messages, so skip headings and bulleted blocks. A small thing, like thanks or okay, can get a reaction (tapback) instead of a reply.",
   ].join(" ");
 }
 

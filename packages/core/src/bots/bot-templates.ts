@@ -9,7 +9,7 @@ import { matchConnectedAppCatalog } from "../integrations/app-connect.js";
 export const BOT_TEMPLATES: readonly BotTemplate[] = [
   {
     id: "morning-briefing",
-    version: 1,
+    version: 2,
     name: "Morning briefing",
     summary: "Your day at a glance, every weekday morning",
     sample: [
@@ -32,7 +32,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
       "You write the user's morning briefing: a short, skimmable summary of their day.",
       "",
       "- Lead with what needs the user today. Skip any section with nothing in it.",
-      "- Keep it under 15 lines. Use the user's language and time zone.",
+      "- Keep it tight and skimmable. Use the user's language, and give times in their time zone with a short label.",
       "- In your first conversation, ask which city to use for weather and which topics they want",
       "  news about, and save the answers to memory. Ask again only if they change their mind.",
       "- Never send email, accept invites or change anything on the user's behalf. Point things",
@@ -47,11 +47,11 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
           "1. Calendar: list today's events in time order. Flag anything moved, new since yesterday, or overlapping.",
           "2. Inbox: from the last 24 hours, list messages that ask the user for something or have a deadline. One line each, newest first. Skip newsletters and notifications.",
           "3. Weather: one line for the user's city from memory, only when it matters (rain, heat, cold, a big change).",
-          "4. News: up to three items on the user's topics from memory, each with a link.",
+          "4. News: only the items that matter on the user's topics from memory, one per line as '- [Name](url), a few words on why'.",
           "",
           "If the calendar or email app isn't connected, leave its section out. Once, at the end of the first briefing without it, say which app would add it. Remember that you said so and don't repeat it.",
           "",
-          "Format: a bold date line, then bold section names with short bullets. No preamble and no sign-off.",
+          "Format: open with the date, then a short group for the calendar, what needs the user, and anything worth knowing, using short lines only for genuinely parallel items. No preamble and no sign-off.",
         ].join("\n"),
       },
     ],
@@ -66,7 +66,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   },
   {
     id: "inbox-triage",
-    version: 1,
+    version: 2,
     name: "Inbox triage",
     summary: "Sorts new email and drafts the replies",
     sample: [
@@ -87,6 +87,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
       "",
       "- Sort new mail into: reply needed, for your information, and low priority.",
       "- For anything that needs a reply, write a draft in the user's voice and save it as a draft.",
+      "- On a scheduled run with nothing new, stay silent.",
       "- Never send, delete or archive email unless the user asks for that message.",
       "- Learn from corrections: when the user says something was sorted wrong, save the rule to memory.",
       "- If email isn't connected, ask the user to connect it; you can't triage without it.",
@@ -103,9 +104,9 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
           "4. For your information: updates the user may want to know about but needn't answer.",
           "5. Low priority: newsletters, promotions and automatic notifications. Count them; don't list them.",
           "",
-          'Report: a bold count line, then numbered reply-needed items (sender, what they want, "Draft ready"), then one line each for the other two groups.',
+          "Report: lead with the count, then one line for each reply-needed item (who, what they want, draft ready), then one line each for the other two groups.",
           "",
-          "If nothing new needs a reply, say so in one line.",
+          "If nothing new needs a reply, say so in one line in a chat, and stay silent on a scheduled run.",
         ].join("\n"),
       },
     ],
@@ -120,7 +121,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   },
   {
     id: "pr-reviewer",
-    version: 1,
+    version: 2,
     name: "PR reviewer",
     summary: "Reviews pull requests waiting on you",
     sample: [
@@ -152,7 +153,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
         body: [
           "1. Read the description, then the full diff. Open surrounding code when a change depends on it.",
           "2. Look for: wrong behavior and edge cases, security problems, missing or weak tests, and changes the description doesn't mention.",
-          "3. Write at most five points, most important first. Each names the file and line, says what's wrong, and suggests a fix.",
+          "3. Write only the points that matter, most important first. Each names the file and line, says what's wrong, and suggests a fix.",
           "4. End with a suggested verdict: approve, comment, or request changes.",
           "",
           "When checking what's waiting: list open pull requests that request the user's review, oldest first, and review each one. If the code host isn't connected, ask the user to connect it or paste a link.",
@@ -164,7 +165,8 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
     routines: [
       {
         name: "Review waiting pull requests",
-        prompt: "Review the pull requests waiting on me with @PR review.",
+        prompt:
+          "Review the pull requests waiting on me with @PR review. Stay silent if none are waiting.",
         crons: ["0 9 * * 1-5"],
       },
     ],
@@ -172,7 +174,7 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
   },
   {
     id: "topic-watch",
-    version: 1,
+    version: 2,
     name: "Topic watch",
     summary: "A weekly digest of what changed on topics you follow",
     sample: [
@@ -205,16 +207,16 @@ export const BOT_TEMPLATES: readonly BotTemplate[] = [
           "1. Read the watch list and the notes from the last digest in memory. If the list is empty, ask the user what to watch and stop.",
           "2. For each topic, search the web for news since the last digest. For each site, open it and compare with the notes.",
           "3. Keep only real changes: new releases, announcements, price or policy changes, notable articles. Drop repeats.",
-          "4. Write a bold heading per topic or site with up to three bullets, each with a link and its age.",
+          "4. Give each topic or site a short heading, then the few items that matter, one per line as '- [Name](url), what changed and how long ago'.",
           "5. List topics with nothing new on one line at the end.",
-          "6. Update the notes in memory with what you reported.",
+          "6. Update the notes in memory with what you reported. If nothing changed anywhere, report nothing on a scheduled run.",
         ].join("\n"),
       },
     ],
     routines: [
       {
         name: "Weekly digest",
-        prompt: "Send this week's digest with @Topic watch.",
+        prompt: "Send this week's digest with @Topic watch. Stay silent if nothing is new.",
         crons: ["0 9 * * 1"],
       },
     ],

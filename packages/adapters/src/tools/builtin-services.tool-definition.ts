@@ -60,7 +60,7 @@ export const serviceTools: ConnectorTool[] = [
   {
     name: "service_call",
     description:
-      "Call a service from service_search. Charges what the service bills, about its listed price. Put each param where its params list it: query or body. Don't repeat a call that answered; found emails and phone numbers are best matches, not confirmed.",
+      "Call a service from service_search. Charges what the service bills, about its listed price, so check the price first and get the user's yes before spending beyond what they asked for. Put each param where its params list it: query or body. Don't repeat a call that answered; found emails and phone numbers are best matches, not confirmed.",
     inputSchema: {
       type: "object",
       properties: {

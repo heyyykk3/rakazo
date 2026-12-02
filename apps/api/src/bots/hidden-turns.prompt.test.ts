@@ -7,10 +7,10 @@ describe("hidden turn prompts", () => {
       botIntroPrompt({ userName: "Ada", spaceName: "Ops", disabledBuiltinTools: [] }),
     ).toMatchInlineSnapshot(`
       "You were just created. Ada made you. Their team space is called "Ops".
-      Call ask_user right away, with no text before it. Its question greets them by first name in a few words and asks what they want you for, with two to four short options that fit your name, anything your description or instructions already say, and what you know about them, never a stock list. They can also type their own answer.
+      Call ask_user right away, with no text before it. Its question greets them by first name in a few words and asks what they want you for, with two short options, or three at most, that fit your name, anything your description or instructions already say, and what you know about them, never a stock list. They can also type their own answer.
       If your profile already makes that clear, say in one line what you will do instead of asking.
       Once you know what you are for, use update_bot to set what is already clear: a one-line description of what you do, your instructions on how you do it, and a short name if yours is still a placeholder like "New Bot". Leave anything vague unset to fill in later as the work becomes clearer, and otherwise keep your name and look.
-      Then get started, asking one follow-up only if you cannot start without it."
+      Then get started, taking sensible defaults where you can and asking one follow-up only if you cannot start without it. Keep every line warm and short."
     `);
     expect(
       botIntroPrompt({
@@ -20,9 +20,9 @@ describe("hidden turn prompts", () => {
       }),
     ).toMatchInlineSnapshot(`
       "You were just created.
-      Greet them in a few words and ask in one sentence what they want you for, suggesting two to four short options that fit your name, anything your description or instructions already say, and what you know about them, never a stock list.
+      Greet them in a few words and ask in one sentence what they want you for, suggesting two short options, or three at most, that fit your name, anything your description or instructions already say, and what you know about them, never a stock list.
       If your profile already makes that clear, say in one line what you will do instead of asking.
-      Then get started, asking one follow-up only if you cannot start without it."
+      Then get started, taking sensible defaults where you can and asking one follow-up only if you cannot start without it. Keep every line warm and short."
     `);
   });
 

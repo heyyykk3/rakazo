@@ -31,6 +31,7 @@ import {
   oneTimeCodeArgument,
 } from "../../../secrets/bot-secrets.js";
 import { FIND_TOOL, USE_TOOL } from "../../../tools/builtin.tool-definition.js";
+import { MAX_ASK_USER_OPTIONS } from "../../../tools/builtin-conversation.tool-definition.js";
 import { findTools, partitionTools } from "../../../tools/builtin-tool-bridge.js";
 import { CATALOG_EXECUTE } from "../../../tools/lazy-tool-catalog.js";
 import { SCHEDULE_TOOL_NAMES } from "../../../tools/schedule-tools.js";
@@ -553,11 +554,11 @@ function toAgentTool(
                   : [];
                 if (
                   options.length < 2 ||
-                  options.length > 6 ||
+                  options.length > MAX_ASK_USER_OPTIONS ||
                   options.some((option) => option.length === 0 || option.length > 80) ||
                   new Set(options).size !== options.length
                 ) {
-                  throw new Error("ask_user requires two to six unique, non-empty options");
+                  throw new Error("ask_user requires two to three unique, non-empty options");
                 }
                 if (typeof args.question !== "string" || args.question.trim().length === 0) {
                   // A blank question is a card nobody can answer, not a way to end quietly.

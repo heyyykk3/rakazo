@@ -33,7 +33,7 @@ describe("unavailableBuiltinToolReasons", () => {
     const reasons = unavailableBuiltinToolReasons({ groupId: null, trigger: "created" }, none);
 
     expect(reasons.message_user).toBe(
-      "message_user is not available until the user says what this bot is for. Use ask_user.",
+      "message_user is not available until the user says what this bot is for. Ask them in a line first.",
     );
     expect(reasons).not.toHaveProperty("ask_user");
     expect(reasons).not.toHaveProperty("update_bot");
@@ -107,7 +107,7 @@ describe("unavailableBuiltinToolReasons", () => {
     );
 
     expect(reasons.message_user).toBe(
-      "message_user is not available until the user says what this bot is for. Use ask_user.",
+      "message_user is not available until the user says what this bot is for. Ask them in a line first.",
     );
   });
 

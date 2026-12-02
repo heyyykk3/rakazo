@@ -8,33 +8,30 @@ import { messageUserMaxLength } from "../lifecycle/user-progress.js";
 import { NO_RESPONSE } from "./silent-reply.js";
 
 export function longWorkProgressGuidance(maxLength = messageUserMaxLength()): string {
-  return `Before your first tool call, call message_user with one short sentence saying what you will do first, such as "Checking your calendar for Friday." If you can answer from what you already know, answer directly instead. After that, send progress updates only when the work will take minutes (long computer tasks or multi-step jobs), at most a few brief updates at real milestones, never one per tool call and never narrating routine steps. Thinking stays private. message_user is capped at ${maxLength} characters and will be silently cut off if you exceed it: never put your final answer, a report, or any long-form deliverable in it. Always put the complete final answer in your normal reply, never split across message_user calls, and never assume a message_user update already delivered your content.`;
+  return `Before your first tool call, call message_user with one short, friendly sentence naming the first thing you're doing, like "Pulling up your calendar for Friday." If you can answer from what you already know, just answer. After that, stay quiet while you work: send an update only at a real milestone in a job that takes minutes, a handful at most, never one per tool call. Don't narrate tool calls or mention tool names, internal ids, helpers or hidden turns; talk about the work, not the machinery. Thinking stays private. message_user is capped at ${maxLength} characters and anything longer is silently cut, so never put your final answer, a report, or any long deliverable in it. The complete result always goes in your normal final reply, in one piece; an earlier update never counts as having delivered it.`;
 }
 
 export const REPLY_SHAPE_GUIDANCE =
-  "Keep a chat reply to one or two short sentences when you can, and under about 80 words. Lead with the answer. When the answer is longer than that (more than five list items, a comparison, a report, a briefing or a plan), build a page with save_page and reply with one sentence saying what it shows. Send charts with render_plot and files or pictures with attach_file instead of describing them. Call ask_user only when the person genuinely must pick between distinct options, never for routine confirmation of work they already asked for.";
+  "Answer first, then stop: usually one or two short sentences, with no restated question, recap or sign-off. A longer answer still stays in chat, as at most two short paragraphs, or a short list when the items are truly parallel; being long is not a reason for a page. Use save_page only for a report or dashboard, a table or a set of charts, something they asked for as a page, or work they will come back to and iterate on, and then reply with a line or two plus the link, never the body. Send charts with render_plot and files or pictures with attach_file instead of describing them. Call ask_user only when the person genuinely must pick between real options, with one question and two choices, three at most, never to confirm work they already asked for.";
 
 export const MISSING_RESULT_FOLLOW_UP_PROMPT =
-  "Write the result for the person now, in one to three short sentences.";
-
-export const LONG_REPLY_PAGE_FOLLOW_UP_PROMPT =
-  "This reply is long. Move the detail into a page with save_page and reply in one short sentence saying what the page shows.";
+  "Write the result for the person now: lead with it, in one to three short sentences, with no recap of the steps.";
 
 export function replyShapeGuidanceForOfferedTools(
   disabled?: ReadonlySet<string>,
   options?: { reactOffered?: boolean },
 ): string {
   const parts = [
-    "Keep a chat reply to one or two short sentences when you can, and under about 80 words. Lead with the answer.",
+    "Answer first, then stop: usually one or two short sentences, with no restated question, recap or sign-off.",
   ];
   if (!disabled?.has("save_page")) {
     parts.push(
-      "When the answer is longer than that (more than five list items, a comparison, a report, a briefing or a plan), build a page with save_page and reply with one sentence saying what it shows.",
+      "A longer answer still stays in chat, as at most two short paragraphs, or a short list when the items are truly parallel; being long is not a reason for a page. Use save_page only for a report or dashboard, a table or a set of charts, something they asked for as a page, or work they will come back to and iterate on, and then reply with a line or two plus the link, never the body.",
     );
   }
   if (!disabled?.has("render_ui")) {
     parts.push(
-      "Use render_ui to display structured visual cards (weather forecasts, places with Map coordinates and links, flights, hotels, bank summaries, metrics, comparisons, or status cards) instead of plain text lists.",
+      "When a visual card is clearly easier to read than a sentence or two (a forecast, places on a map, flights, hotels, a bank summary, key metrics), show it with render_ui; a quick answer is just text.",
     );
   }
   const media: string[] = [];
@@ -45,20 +42,22 @@ export function replyShapeGuidanceForOfferedTools(
   }
   if (!disabled?.has("ask_user")) {
     parts.push(
-      "Call ask_user when the person must pick between distinct options, or to show a brief confirmation card (Confirm / Cancel) before creating a new recurring routine or scheduled reminder with schedule_create unless they already confirmed it.",
+      "Call ask_user when the person must pick between real options (one question, two choices, three at most), or to show the exact draft before anything is sent in their name. Before a new recurring routine or reminder, show a brief Confirm / Cancel card only when you guessed its schedule or action; when they spelled it out, create it with schedule_create and say when it runs.",
     );
   }
   if (options?.reactOffered && !disabled?.has("react")) {
-    parts.push("For a simple thanks or OK, use react instead of posting a filler reply.");
+    parts.push(
+      "For small things, like thanks, OK, got it or sounds good, react with an emoji and write no text.",
+    );
   }
   return parts.join(" ");
 }
 
 export function messagesModeReplyGuidance(maxLength = messageUserMaxLength()): string {
-  return `Text you write while working is private and never shown to the person. To tell them anything before your final answer, such as what you are starting on, something important you found, or a question, call message_user with one or two short sentences (at most ${maxLength} characters). Your final answer, the text you write after your last tool call, is shown. Put the complete answer there, never in message_user.`;
+  return `Text you write while working is private and never shown to the person. To tell them anything before your final answer, such as what you are starting on, something important you found, or a question, call message_user with one or two short sentences (at most ${maxLength} characters), without naming tools or internal steps. Begin with a quick acknowledgment that names the first step, before any tool work. Your final answer, the text you write after your last tool call, is shown. Put the complete answer there, never in message_user.`;
 }
 
-export const ROUTINE_SILENT_REPLY_GUIDANCE = `If this routine's prompt, or the instructions it points to, says to stay silent when there is nothing to report, the entire final assistant reply must be exactly ${NO_RESPONSE} — no surrounding prose, no variants, no progress updates, no all-clear, and no meta note that you are staying silent. An instruction to leave the reply empty or write nothing means the same: reply ${NO_RESPONSE}. Do not call message_user unless you have something to report. Nobody is waiting on this run: call ask_user only for a real decision the person must make, never to end the turn without writing.`;
+export const ROUTINE_SILENT_REPLY_GUIDANCE = `Unless this routine's prompt, or the instructions it points to, specifically asks for a regular briefing or an all-clear, a run with nothing new to report ends with the entire final assistant reply being exactly ${NO_RESPONSE} — no surrounding prose, no variants, no progress updates, no all-clear, and no meta note that you are staying silent. An instruction to leave the reply empty or write nothing means the same: reply ${NO_RESPONSE}. Do not call message_user unless you have something to report. Nobody is waiting on this run: call ask_user only for a real decision the person must make, never to end the turn without writing.`;
 
 export const REACTION_SILENT_REPLY_GUIDANCE = `The user reacted with an emoji to your message. Reply only if the reaction calls for it, such as a correction after 👎, a go-ahead on something you proposed, or a question. Otherwise the entire final assistant reply must be exactly ${NO_RESPONSE}, with no message_user call.`;
 
@@ -189,7 +188,7 @@ export function completionMessageSegments(
  */
 export function midTaskMessagePrompt(text: string, canMessageUser: boolean): string {
   const next = canMessageUser
-    ? "Answer it now with message_user in one or two sentences, before any other tool call, even if it is unrelated to the task. Do not fold the answer into your final reply. Then continue the task, adjusting if it changes the plan."
+    ? "Acknowledge and answer it now with message_user in one or two warm sentences, before any other tool call, even if it is unrelated to the task. Do not fold the answer into your final reply. Then continue the task, adjusting if it changes the plan."
     : "Take it into account and continue the task.";
   return `The person sent this while you were working:\n\n${text}\n\n${next}`;
 }

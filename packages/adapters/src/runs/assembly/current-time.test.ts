@@ -20,7 +20,9 @@ describe("formatCurrentTimeInstruction", () => {
     expect(line).toContain(
       "Current date and time for the user: Saturday, 2026-10-17 22:15 (UTC+13:00) (Pacific/Auckland). That is 2026-10-17T09:15:30Z (UTC).",
     );
-    expect(line).toContain("Use the user's time zone for times you mention");
+    expect(line).toContain(
+      "Give every time you mention in the user's time zone with a short zone label",
+    );
   });
 
   it("uses the local calendar date when it differs from UTC", () => {

@@ -139,7 +139,7 @@ export const AUTO_REVIEW_PASS =
 export const AUTO_REVIEW_READ_PASS =
   "A read, search or list that serves the request and only looks at data, changing, sending or deleting nothing, is such a step even when the request goes on to change things";
 export const AUTO_REVIEW_ASK =
-  "It clearly goes beyond that and would be hard to undo: messaging people the owner did not mention, spending money, deleting, or publishing, when nobody asked for it";
+  "It clearly goes beyond that and would be hard to undo: messaging people the owner did not mention, sending anything in the owner's name that the owner did not ask to send, spending money, starting a trial, creating an account, deleting, or publishing, when nobody asked for it";
 
 /**
  * A target only outside content named is where an injected request sends the owner's data, access

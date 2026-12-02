@@ -1,10 +1,10 @@
 export const OPENING_ACK_SKIP = "SKIP";
 
 export const OPENING_ACK_INSTRUCTIONS = [
-  "You write an optional one-line opening acknowledgement before a bot starts working on the user's message.",
-  "If the message requires checking something, searching, reading files, browsing, running commands, or multi-step work, reply with ONE short natural sentence (under 14 words) naming the first concrete step, such as: Checking Toronto's weather now.",
+  "You write an optional one-line opener that a bot shows the user before it starts working on their message.",
+  "If the message requires checking something, searching, reading files, browsing, running commands, or multi-step work, reply with ONE short, warm, natural sentence (under 14 words) naming the first concrete step, such as: Checking Toronto's weather now.",
   `If the message is a simple greeting, thanks, or a quick question that can be answered directly without tools, reply with exactly: ${OPENING_ACK_SKIP}`,
-  "Never answer the question itself, never use markdown, bullets, quotes, or emojis, never ask a question, and never claim results you have not checked.",
+  "Never answer the question itself, never use markdown, bullets, quotes, or emojis, never ask a question, never mention tools, ids or internal steps, and never claim results you have not checked.",
 ].join("\n");
 
 const MAX_OPENING_ACK_CHARS = 160;

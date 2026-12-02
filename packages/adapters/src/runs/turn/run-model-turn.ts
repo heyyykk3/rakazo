@@ -17,7 +17,6 @@ import {
 } from "../assembly/run-instructions.prompt.js";
 import {
   GROUP_UNADDRESSED_REPLY_GUIDANCE,
-  LONG_REPLY_PAGE_FOLLOW_UP_PROMPT,
   MISSING_RESULT_FOLLOW_UP_PROMPT,
   runReplyGuidance,
 } from "../assembly/run-replies.prompt.js";
@@ -33,9 +32,6 @@ import { claimRunSteering } from "./run-turn-images.js";
 import { appendToolCompletionAudit, toolCompletionOutcome } from "./tool-completion-audit.js";
 import { toolResultFingerprint } from "./tool-loop.js";
 import { keepToolStepResult } from "./tool-step-calls.js";
-
-const LONG_REPLY_PAGE_GUARD_CHARS = 1_200;
-const LONG_REPLY_PAGE_GUARD_LINES = 22;
 
 export async function runModelTurn(
   services: RunExecutorServices,
@@ -95,8 +91,6 @@ export async function runModelTurn(
     if (stoppedEarly) return;
     if (await interruptedByShutdown()) return;
     if (await maybeRunResultFollowUp(ctx, baseRequest, runtimeContext)) return;
-    if (await interruptedByShutdown()) return;
-    if (await maybeRunLongReplyPageFollowUp(ctx, turn, baseRequest, runtimeContext)) return;
     if (await interruptedByShutdown()) return;
     await completeRun(ctx);
   } catch (turnError) {
@@ -477,87 +471,4 @@ async function maybeRunResultFollowUp(
     ],
   };
   return consumeRunEvents(ctx, deps.runtime.run(followUpRequest, runtimeContext));
-}
-
-/**
- * When a conversational turn produces a long wall of text and save_page was offered (and not yet
- * used), give the model one step to move the detail into a Page and reply in one short sentence.
- */
-async function maybeRunLongReplyPageFollowUp(
-  ctx: AssembledTurn["ctx"],
-  turn: AssembledTurn,
-  baseRequest: AgentRunRequest,
-  runtimeContext: AdapterContext,
-): Promise<boolean> {
-  const { deps, run, runId } = ctx;
-  const { reply } = ctx.state;
-  const draftText = reply.assembled.trim();
-  const savePageTools = turn.tools.tools.filter((tool) => tool.name === "save_page");
-  if (
-    ctx.scripted ||
-    !isConversationalRun(run.trigger) ||
-    ctx.allowSilentEmptyRun ||
-    ctx.state.handedOff ||
-    ctx.state.approval.pausePending ||
-    !ctx.state.lease.valid ||
-    reply.explicitNoResponse ||
-    savePageTools.length === 0 ||
-    reply.toolCalls.some((call) => call.tool === "save_page") ||
-    (draftText.length <= LONG_REPLY_PAGE_GUARD_CHARS &&
-      draftText.split("\n").length <= LONG_REPLY_PAGE_GUARD_LINES)
-  ) {
-    return false;
-  }
-  getLogger().info("run.long_reply_page_guard", {
-    "run.id": runId,
-    "reply.chars": draftText.length,
-  });
-  const saved = {
-    assembled: reply.assembled,
-    currentTextSegment: reply.currentTextSegment,
-    messageSegments: [...reply.messageSegments],
-    hasStreamedText: reply.hasStreamedText,
-    pendingProgress: reply.pendingProgress,
-    textSinceLastStep: reply.textSinceLastStep,
-    transcript: reply.transcript,
-  };
-  reply.assembled = "";
-  reply.currentTextSegment = "";
-  reply.messageSegments = reply.messageSegments.filter((block) => block.kind !== "text");
-  reply.hasStreamedText = false;
-  reply.pendingProgress = "";
-  reply.textSinceLastStep = "";
-  const followUpRequest: AgentRunRequest = {
-    ...baseRequest,
-    prompt: LONG_REPLY_PAGE_FOLLOW_UP_PROMPT,
-    tools: savePageTools,
-    turnCheckpoint: undefined,
-    resumeFromCheckpoint: undefined,
-    history: [
-      ...baseRequest.history,
-      {
-        role: "user",
-        content: baseRequest.prompt,
-        ...(baseRequest.promptSpeaker ? { speaker: baseRequest.promptSpeaker } : {}),
-      },
-      {
-        role: "assistant",
-        content: draftText,
-        ...(saved.transcript ? { transcript: saved.transcript } : {}),
-      },
-    ],
-  };
-  const stopped = await consumeRunEvents(ctx, deps.runtime.run(followUpRequest, runtimeContext));
-  if (stopped) return true;
-  // Never drop the original answer if the follow-up failed to save a page or write a short reply.
-  if (!reply.assembled.trim() && !reply.toolCalls.some((call) => call.tool === "save_page")) {
-    reply.assembled = saved.assembled;
-    reply.currentTextSegment = saved.currentTextSegment;
-    reply.messageSegments = saved.messageSegments;
-    reply.hasStreamedText = saved.hasStreamedText;
-    reply.pendingProgress = saved.pendingProgress;
-    reply.textSinceLastStep = saved.textSinceLastStep;
-    reply.transcript = saved.transcript;
-  }
-  return false;
 }

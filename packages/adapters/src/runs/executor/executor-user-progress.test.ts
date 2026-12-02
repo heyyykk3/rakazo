@@ -964,31 +964,19 @@ describe("notes that can't be posted as messages", () => {
     expect(finalText(finalizeRun)).toBe("You are free Friday afternoon.");
   });
 
-  it("asks the model to move an overly long conversational reply into a page when save_page is offered", async () => {
+  it("delivers a long conversational answer in chat in one model turn", async () => {
+    const answer = "Here is the next step and the reasoning behind it.\n".repeat(30).trim();
     let calls = 0;
-    const longDraft = `Detailed report: ${"Important metric row with extra context. ".repeat(40)}`;
     const { finalizeRun } = await runTurn("", false, undefined, [], "fyi", {
       runtime: async function* (request) {
         calls += 1;
-        if (calls === 1) {
-          yield { type: "text", text: longDraft };
-          yield { type: "done", text: longDraft };
-          return;
-        }
-        expect(request.prompt).toContain("Move the detail into a page with save_page");
-        expect(request.tools.map((tool) => tool.name)).toEqual(["save_page"]);
-        yield {
-          type: "tool",
-          name: "save_page",
-          args: { title: "Report" },
-          executionId: "call-p1",
-        };
-        yield { type: "text", text: "Saved your report in the Report page." };
-        yield { type: "done", text: "Saved your report in the Report page." };
+        expect(request.tools.some((tool) => tool.name === "save_page")).toBe(true);
+        yield { type: "text", text: answer };
+        yield { type: "done", text: answer };
       },
     });
-    expect(calls).toBe(2);
-    expect(finalText(finalizeRun)).toBe("Saved your report in the Report page.");
+    expect(calls).toBe(1);
+    expect(finalText(finalizeRun)).toBe(answer);
   });
 
   it("shows a message_user update it can't post as the working line, with nothing to retry", async () => {

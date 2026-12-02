@@ -10,7 +10,7 @@ export function formatSkillsCatalogInstruction(entries: SkillCatalogEntry[]): st
   return [
     "Available skills (reusable how-to recipes, not account-specific routines):",
     lines,
-    "When a skill matches the user's request, call skill_read for that name and follow it immediately. Prefer matching skills over improvising multi-step recipes.",
+    "When a skill clearly fits the request, read it with skill_read and follow it; a quick question needs no skill.",
     "Users can force a skill with /Name in the composer. Routines may mention a skill as @Name — that loads the skill at fire time.",
     "Create a skill with skill_create when a multi-step task is worth repeating (or when asked). After creating one, mention /Name so the user can open it.",
     "Only skill_update / skill_delete user-created skills (not builtin or plugin).",

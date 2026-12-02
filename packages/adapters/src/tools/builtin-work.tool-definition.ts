@@ -17,7 +17,7 @@ const scheduleCreateProperties = {
   prompt: {
     type: "string",
     description:
-      'Concrete steps for when the schedule fires: what to use, what to extract, and how to report. Name the connected plugin tools to call when one covers the data (e.g. GITHUB_LIST_RELEASES for owner/repo), preferring them over the computer browser or web search; for a website without one, describe the pages and actions to take in the computer\'s browser. Write the prompt so it makes sense without this chat. It runs in new circumstances: write the user\'s lasting request in full, keeping every standing item and preference, including their swap and skip rules. A decision that only fit this time, such as an item swapped or skipped because it was out of stock or anything the user said "this week" or "this time" about, becomes a condition, never a permanent change ("skip sourdough if it is out of stock", not "skip sourdough").',
+      'Concrete steps for when the schedule fires: what to use, what to extract, and how to report. Name the connected plugin tools to call when one covers the data (e.g. GITHUB_LIST_RELEASES for owner/repo), preferring them over the computer browser or web search; for a website without one, describe the pages and actions to take in the computer\'s browser. Write the prompt so it makes sense without this chat, tells the run to stay silent when nothing new turned up, and has it give times in the user\'s time zone with a short label. It runs in new circumstances: write the user\'s lasting request in full, keeping every standing item and preference, including their swap and skip rules. A decision that only fit this time, such as an item swapped or skipped because it was out of stock or anything the user said "this week" or "this time" about, becomes a condition, never a permanent change ("skip sourdough if it is out of stock", not "skip sourdough").',
   },
   timezone: { type: "string", description: "IANA timezone (default: the user's timezone)." },
   inChat: {
@@ -212,7 +212,7 @@ export const workTools: ConnectorTool[] = [
   {
     name: "scratchpad_add",
     description:
-      "Add an open-work item to this bot's scratchpad. Use for todos or parked work that should outlive this turn. Not a reminder or schedule.",
+      "Start tracking a piece of open work on this bot's scratchpad: the goal as the title, progress and the next step in notes. Use it for any non-trivial request, todos, or parked work that should outlive this turn. Not a reminder or schedule.",
     inputSchema: {
       type: "object",
       properties: {
@@ -229,7 +229,7 @@ export const workTools: ConnectorTool[] = [
         notes: {
           type: "string",
           maxLength: SCRATCHPAD_NOTES_MAX_LENGTH,
-          description: "Optional notes.",
+          description: "Progress so far and the next step.",
         },
       },
       required: ["title"],
@@ -237,7 +237,8 @@ export const workTools: ConnectorTool[] = [
   },
   {
     name: "scratchpad_update",
-    description: "Update a scratchpad item's title, status, or notes.",
+    description:
+      "Update a scratchpad item's title, status, or notes as the work moves; keep the notes on current progress and the next step.",
     inputSchema: {
       type: "object",
       properties: {
@@ -255,7 +256,7 @@ export const workTools: ConnectorTool[] = [
   },
   {
     name: "scratchpad_complete",
-    description: "Mark a scratchpad item done.",
+    description: "Mark a scratchpad item done once the person has the result.",
     inputSchema: {
       type: "object",
       properties: {
@@ -367,7 +368,7 @@ export const workTools: ConnectorTool[] = [
   {
     name: "schedule_create",
     description:
-      "Create a reminder or recurring job for this bot. In a live user chat, call ask_user first to confirm the name, schedule, and action with Confirm / Cancel buttons before creating a new recurring routine unless the user already confirmed that exact schedule. Repeats: cron or every/unit (min 1 minute), optionally from startAt and until endAt, when it is deleted; for a limited stretch, one routine with endAt, not one per run. One-shot: runAt, delayMinutes, or delaySeconds. A repeating job carries out the user's lasting request each time, not a copy of what was decided today. inChat true only when each run continues work this chat is doing, such as updating a draft or plan written here or fixing something started here; it then waits for work under way here. Otherwise false: it runs on time, seeing this chat's latest messages and its own earlier results. on: run on events too, or only (no timing); each run receives the event: webhook, git (a GitHub repo webhook the user adds with the routine URL and key; needs no connected app), chat (your connected chat app, by name), email (to your address from the owner or their domain).",
+      "Create a reminder or recurring job for this bot. In a live user chat, when you inferred the schedule or action rather than being told it, call ask_user first to confirm the name, schedule, and action with Confirm / Cancel buttons before creating a new recurring routine; when the user spelled out what and when, create it directly and say when it runs. Repeats: cron or every/unit (min 1 minute), optionally from startAt and until endAt, when it is deleted; for a limited stretch, one routine with endAt, not one per run. One-shot: runAt, delayMinutes, or delaySeconds. A repeating job carries out the user's lasting request each time, not a copy of what was decided today. inChat true only when each run continues work this chat is doing, such as updating a draft or plan written here or fixing something started here; it then waits for work under way here. Otherwise false: it runs on time, seeing this chat's latest messages and its own earlier results. on: run on events too, or only (no timing); each run receives the event: webhook, git (a GitHub repo webhook the user adds with the routine URL and key; needs no connected app), chat (your connected chat app, by name), email (to your address from the owner or their domain).",
     inputSchema: scheduleCreateInputSchema,
   },
   {

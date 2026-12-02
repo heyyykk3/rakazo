@@ -8,7 +8,7 @@ export function botIntroPrompt(input: {
   const canUpdate = !input.disabledBuiltinTools.includes("update_bot");
   const byName = input.userName ? " by first name" : "";
   const options =
-    "two to four short options that fit your name, anything your description or instructions already say, and what you know about them, never a stock list";
+    "two short options, or three at most, that fit your name, anything your description or instructions already say, and what you know about them, never a stock list";
   return [
     [
       "You were just created.",
@@ -25,7 +25,7 @@ export function botIntroPrompt(input: {
     canUpdate
       ? 'Once you know what you are for, use update_bot to set what is already clear: a one-line description of what you do, your instructions on how you do it, and a short name if yours is still a placeholder like "New Bot". Leave anything vague unset to fill in later as the work becomes clearer, and otherwise keep your name and look.'
       : undefined,
-    "Then get started, asking one follow-up only if you cannot start without it.",
+    "Then get started, taking sensible defaults where you can and asking one follow-up only if you cannot start without it. Keep every line warm and short.",
   ]
     .filter(Boolean)
     .join("\n");

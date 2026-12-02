@@ -9,6 +9,9 @@ export const PAGE_KIT_GUIDE = `# Pages
 
 A page is JSX source whose default export is a React component. It renders in an isolated viewer in the user's light or dark theme and prints cleanly.
 
+## When a page fits
+Make one for a report or dashboard, a table or a set of charts, something the user asked for as a page, or work they will come back to and iterate on. A long answer on its own does not qualify; keep it in chat. After saving, the chat reply is one or two lines plus the link, never the body.
+
 ## Rules
 - Everything below is already in scope: React, Fragment, useState, useMemo, useEffect, useRef, useCallback, useReducer, the kit components and its helpers. Imports are optional; only "react" and "rakazo/page" (the kit) are allowed. No require, network or CSS files.
 - Exactly one \`export default\` (your top component). Helper components and data objects in the same file are fine.

@@ -6,7 +6,7 @@ export function groupMessageBotUnavailableReason(handoffOffered: boolean): strin
 }
 
 export function createdRunToolUnavailableReason(name: string): string {
-  return `${name} is not available until the user says what this bot is for. Use ask_user.`;
+  return `${name} is not available until the user says what this bot is for. Ask them in a line first.`;
 }
 
 export function backgroundRunToolUnavailableReason(
